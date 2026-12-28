@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro — Configurador 3D (PRO JERSEY)</title>
+  <title>Scudo Pro Studio 3D — Moldes | Modelado</title>
   <script type="importmap">
     {
       "imports": {
@@ -14,13 +14,14 @@
   </script>
   <style>
     :root {
-      --bg: #0f1115;
-      --panel: #161920;
-      --border: #262b36;
-      --text: #e6e9ef;
-      --muted: #8b93a7;
+      --bg: #0d1015;
+      --panel: #141820;
+      --panel-2: #191e28;
+      --border: #252b36;
+      --text: #eef1f6;
+      --muted: #8b94a7;
       --accent: #00b4ff;
-      --warn: #f59e0b;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -28,83 +29,135 @@
       background: var(--bg);
       color: var(--text);
       height: 100vh;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       overflow: hidden;
     }
-    #viewport {
-      flex: 1;
-      position: relative;
-      height: 100%;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
 
-    /* Overlay de carga / error / drag */
-    #overlay {
-      position: absolute;
-      inset: 0;
+    /* COLUMNA IZQUIERDA: MOLDES / EDITOR 2D UV */
+    #left-col {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: rgba(15, 17, 21, 0.88);
-      z-index: 20;
-      gap: 12px;
-      text-align: center;
-      padding: 24px;
+      border-right: 2px solid var(--border);
+      background: var(--panel);
+      height: 100vh;
+      overflow: hidden;
     }
-    #overlay.hidden { display: none; }
-    .spinner {
-      width: 36px; height: 36px;
-      border: 3px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    #drop-hint {
-      position: absolute;
-      inset: 12px;
-      border: 2px dashed var(--accent);
-      border-radius: 12px;
-      background: rgba(0, 180, 255, 0.08);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      pointer-events: none;
-      z-index: 15;
-    }
-    #drop-hint.active { display: flex; }
-
-    /* Barra superior flotante */
-    .topbar {
-      position: absolute;
-      top: 14px; left: 14px;
+    .toolbar {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      z-index: 10;
+      padding: 10px 12px;
+      background: #11151c;
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
-    .badge {
-      background: rgba(22, 25, 32, 0.85);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      backdrop-filter: blur(6px);
+    .brand {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
     }
-    .badge span { color: var(--accent); }
+    .brand span { color: var(--accent); }
+    .tools-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
-    /* Botones de cámara abajo */
+    .canvas-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+      background-color: #181c24;
+      background-image: linear-gradient(45deg, #202530 25%, transparent 25%),
+                        linear-gradient(-45deg, #202530 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #202530 75%),
+                        linear-gradient(-45deg, transparent 75%, #202530 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0px;
+    }
+    #uv-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      cursor: grab;
+      touch-action: none;
+    }
+    #uv-canvas:active { cursor: grabbing; }
+
+    /* Barra inferior de capas y controles */
+    .bottom-dock {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #11151c;
+      border-top: 1px solid var(--border);
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .dock-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      overflow-y: auto;
+    }
+    h3 {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    /* COLUMNA DERECHA: MODELADO 3D */
+    #right-col {
+      position: relative;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 40%, #1d2432 0%, #0d1015 80%);
+      overflow: hidden;
+    }
+    #right-col canvas { display: block; width: 100%; height: 100%; }
+
+    .topbar-3d {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .topbar-3d > * { pointer-events: auto; }
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(17, 21, 28, 0.82);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      backdrop-filter: blur(6px);
+      font-size: 0.75rem;
+    }
     .cam-bar {
       position: absolute;
       bottom: 14px; left: 50%;
       transform: translateX(-50%);
       display: flex;
       gap: 6px;
-      background: rgba(22, 25, 32, 0.85);
+      background: rgba(17, 21, 28, 0.85);
       border: 1px solid var(--border);
       padding: 6px;
       border-radius: 10px;
@@ -112,99 +165,194 @@
       z-index: 10;
     }
 
-    /* Panel lateral */
-    #sidebar {
-      width: 320px;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      height: 100%;
-      overflow-y: auto;
-      padding: 16px;
+    #overlay {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(13, 16, 21, 0.9);
+      z-index: 20;
+      gap: 10px;
+      text-align: center;
+      padding: 20px;
     }
-    h2 {
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 8px;
+    #overlay.hidden { display: none; }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
     }
-    .card {
-      background: rgba(15, 17, 21, 0.6);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     .btn {
-      background: #222733;
+      background: #202633;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 7px;
       cursor: pointer;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
     }
     .btn:hover { border-color: var(--accent); }
     .btn-primary {
       background: var(--accent);
-      color: #081018;
+      color: #061018;
       border: none;
       font-weight: 600;
     }
-    .btn-primary:hover { opacity: 0.9; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
     .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
-      font-size: 0.82rem;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
     }
     .row:last-child { margin-bottom: 0; }
     input[type="range"] { flex: 1; accent-color: var(--accent); }
-    input[type="color"] {
-      width: 32px; height: 24px;
-      border: none; background: none; cursor: pointer;
+    input[type="color"] { width: 26px; height: 22px; border: none; background: none; cursor: pointer; }
+    input[type="text"] {
+      width: 100%;
+      background: #0d1015;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
     }
-    .part-item {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-      margin-top: 10px;
-    }
-    .part-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-    .part-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 600;
-      font-size: 0.85rem;
-      margin-bottom: 6px;
-    }
-    .warn-text { color: var(--warn); font-size: 0.75rem; margin-top: 4px; }
-    .muted { color: var(--muted); font-size: 0.78rem; }
     .hidden-input { display: none; }
-    .flex-gap { display: flex; gap: 6px; flex-wrap: wrap; }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: #131720;
+      margin-bottom: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .layer-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 180, 255, 0.1);
+    }
+    .layer-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .muted { color: var(--muted); font-size: 0.72rem; }
   </style>
 </head>
 <body>
-  <div id="viewport">
-    <div class="topbar">
-      <div class="badge">SCUDO PRO <span>3D</span> — PRO JERSEY</div>
-      <label class="btn" style="cursor:pointer;">
-        Cargar otro .GLB
-        <input id="glb-input" type="file" accept=".glb,.gltf" class="hidden-input" />
-      </label>
+
+  <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D UV -->
+  <section id="left-col">
+    <div class="toolbar">
+      <div class="brand">SCUDO PRO <span>MOLDES 2D</span></div>
+      <div class="tools-row">
+        <label class="btn btn-primary" style="cursor:pointer;">
+          + Logo / Arte
+          <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
+        </label>
+        <button class="btn" id="btn-add-text">+ Texto</button>
+        <label class="btn" style="cursor:pointer;" title="Sube tus líneas de molde en PNG transparente para guiarte">
+          Guía PNG
+          <input id="guide-input" type="file" accept="image/*" class="hidden-input" />
+        </label>
+        <button class="btn" id="btn-export-uv" title="Descarga el arte listo para sublimación">Descargar UV</button>
+      </div>
     </div>
 
-    <div id="drop-hint">Suelta tu archivo .GLB aquí</div>
+    <div class="canvas-stage">
+      <canvas id="uv-canvas" width="2048" height="2048"></canvas>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="dock-box">
+        <h3>Capas (Layers)</h3>
+        <div id="layers-list"><div class="muted">Sin capas. Sube un logo o agrega texto.</div></div>
+      </div>
+
+      <div class="dock-box">
+        <h3>Editar Capa Seleccionada</h3>
+        <div id="transform-empty" class="muted">Haz clic en una capa para cambiar escala, rotación o texto.</div>
+        <div id="transform-controls" style="display:none;">
+          <div id="text-edit-box" style="display:none; margin-bottom:6px;">
+            <div class="row">
+              <input type="text" id="layer-text-input" placeholder="Texto..." />
+              <input type="color" id="layer-text-color" value="#ffffff" />
+            </div>
+          </div>
+          <div class="row">
+            <span>Escala</span>
+            <input type="range" id="layer-scale" min="0.05" max="3" step="0.02" value="0.5" />
+          </div>
+          <div class="row">
+            <span>Rotar</span>
+            <input type="range" id="layer-rot" min="-180" max="180" step="1" value="0" />
+          </div>
+          <div class="row">
+            <span>Opacidad</span>
+            <input type="range" id="layer-opacity" min="0.1" max="1" step="0.05" value="1" />
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <button class="btn" id="btn-layer-up" title="Subir capa">↑</button>
+            <button class="btn" id="btn-layer-down" title="Bajar capa">↓</button>
+            <button class="btn btn-danger" id="btn-layer-del" style="flex:1;">Eliminar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA: MODELADO 3D -->
+  <section id="right-col">
+    <div class="topbar-3d">
+      <div class="pill-group">
+        <span>Tela</span>
+        <input type="color" id="base-color" value="#1e293b" title="Color base de tela" />
+        <span>Costuras</span>
+        <input type="color" id="seam-color" value="#0f172a" title="Color de costuras" />
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chk-flipy" /> Flip UV
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="chk-show-guide" checked /> Guía
+        </label>
+      </div>
+
+      <div class="pill-group">
+        <span>Mate</span>
+        <input type="range" id="tela-rough" min="0.2" max="1" step="0.02" value="0.88" style="width:70px;" />
+        <label class="btn" style="cursor:pointer;">
+          .GLB
+          <input id="glb-input" type="file" accept=".glb,.gltf" class="hidden-input" />
+        </label>
+      </div>
+    </div>
 
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub">Conectando con el repositorio</div>
+      <div class="muted" id="status-sub">Conectando con tu repositorio</div>
     </div>
 
     <div class="cam-bar">
@@ -212,47 +360,9 @@
       <button class="btn" data-cam="back">Espalda</button>
       <button class="btn" data-cam="side">Costado</button>
       <button class="btn" data-cam="reset">Centrar</button>
-      <button class="btn btn-primary" id="btn-shot">Captura PNG</button>
+      <button class="btn btn-primary" id="btn-shot">Captura 3D</button>
     </div>
-  </div>
-
-  <aside id="sidebar">
-    <div class="card">
-      <h2>Sublimación / Arte UV (TELA)</h2>
-      <div class="flex-gap" style="margin-bottom:8px;">
-        <label class="btn btn-primary" style="cursor:pointer; flex:1; text-align:center;">
-          Subir Imagen
-          <input id="tex-input" type="file" accept="image/*" class="hidden-input" />
-        </label>
-        <button class="btn" id="btn-clear-tex">Quitar</button>
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="chk-flipy" /> Invertir UV (flipY)</label>
-      </div>
-      <p class="muted">Se aplica automáticamente sobre la malla <strong>TELA</strong>.</p>
-    </div>
-
-    <div class="card">
-      <h2>Partes y Materiales</h2>
-      <div id="parts-list"><span class="muted">Esperando modelo...</span></div>
-    </div>
-
-    <div class="card" id="anim-card" style="display:none;">
-      <h2>Animación</h2>
-      <div class="row">
-        <button class="btn btn-primary" id="btn-play">Pausar</button>
-        <span id="anim-name" class="muted">Take 001</span>
-      </div>
-      <div class="row">
-        <input type="range" id="anim-scrub" min="0" max="1" step="0.001" value="0" />
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Estadísticas de Geometría</h2>
-      <div id="stats-box" class="muted">Cargando...</div>
-    </div>
-  </aside>
+  </section>
 
   <script type="module">
     import * as THREE from 'three';
@@ -263,31 +373,268 @@
     const PRIMARY_URL = './PRO%20JERSEY.glb';
     const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
 
-    const viewport = document.getElementById('viewport');
+    // ===== 1. EDITOR 2D UV (IZQUIERDA) =====
+    const uvCanvas = document.getElementById('uv-canvas');
+    const ctx = uvCanvas.getContext('2d');
+    const SIZE = uvCanvas.width;
+
+    let baseColor = '#1e293b';
+    let guideImage = null;
+    let showGuide = true;
+    let layers = [];
+    let selectedId = null;
+    let dragging = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    const canvasTexture = new THREE.CanvasTexture(uvCanvas);
+    canvasTexture.colorSpace = THREE.SRGBColorSpace;
+    canvasTexture.flipY = false;
+
+    function renderUV(includeGuide = true) {
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, SIZE, SIZE);
+
+      for (const layer of layers) {
+        if (!layer.visible) continue;
+        ctx.save();
+        ctx.globalAlpha = layer.opacity;
+        ctx.translate(layer.x, layer.y);
+        ctx.rotate((layer.rot * Math.PI) / 180);
+
+        if (layer.type === 'image' && layer.img) {
+          const w = layer.img.width * layer.scale;
+          const h = layer.img.height * layer.scale;
+          ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
+        } else if (layer.type === 'text') {
+          const fontSize = Math.round(140 * layer.scale);
+          ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = layer.color || '#ffffff';
+          ctx.fillText(layer.text, 0, 0);
+        }
+        ctx.restore();
+      }
+
+      if (includeGuide && showGuide && guideImage) {
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(guideImage, 0, 0, SIZE, SIZE);
+        ctx.restore();
+      }
+
+      canvasTexture.needsUpdate = true;
+    }
+
+    function refreshLayersUI() {
+      const list = document.getElementById('layers-list');
+      if (!layers.length) {
+        list.innerHTML = '<div class="muted">Sin capas. Sube un logo o agrega texto.</div>';
+      } else {
+        list.innerHTML = '';
+        [...layers].reverse().forEach((layer) => {
+          const div = document.createElement('div');
+          div.className = 'layer-item' + (layer.id === selectedId ? ' active' : '');
+          div.innerHTML = `
+            <input type="checkbox" ${layer.visible ? 'checked' : ''} data-vis />
+            <span class="layer-name">${layer.type === 'text' ? 'T ' : '▣ '}${layer.name}</span>
+          `;
+          div.querySelector('[data-vis]').addEventListener('change', (e) => {
+            e.stopPropagation();
+            layer.visible = e.target.checked;
+            renderUV();
+          });
+          div.addEventListener('click', () => {
+            selectedId = layer.id;
+            refreshLayersUI();
+          });
+          list.appendChild(div);
+        });
+      }
+      syncTransformPanel();
+    }
+
+    function syncTransformPanel() {
+      const empty = document.getElementById('transform-empty');
+      const box = document.getElementById('transform-controls');
+      const textBox = document.getElementById('text-edit-box');
+      const layer = layers.find((l) => l.id === selectedId);
+      if (!layer) {
+        empty.style.display = 'block';
+        box.style.display = 'none';
+        return;
+      }
+      empty.style.display = 'none';
+      box.style.display = 'block';
+      document.getElementById('layer-scale').value = layer.scale;
+      document.getElementById('layer-rot').value = layer.rot;
+      document.getElementById('layer-opacity').value = layer.opacity;
+      if (layer.type === 'text') {
+        textBox.style.display = 'block';
+        document.getElementById('layer-text-input').value = layer.text;
+        document.getElementById('layer-text-color').value = layer.color;
+      } else {
+        textBox.style.display = 'none';
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const rect = uvCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (uvCanvas.width / rect.width),
+        y: (e.clientY - rect.top) * (uvCanvas.height / rect.height),
+      };
+    }
+
+    uvCanvas.addEventListener('pointerdown', (e) => {
+      const pos = getCanvasCoords(e);
+      for (let i = layers.length - 1; i >= 0; i--) {
+        const l = layers[i];
+        if (!l.visible) continue;
+        const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
+        if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
+          selectedId = l.id;
+          dragging = true;
+          dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
+          uvCanvas.setPointerCapture(e.pointerId);
+          refreshLayersUI();
+          return;
+        }
+      }
+      const active = layers.find((l) => l.id === selectedId);
+      if (active) {
+        dragging = true;
+        dragOffset = { x: 0, y: 0 };
+        active.x = pos.x;
+        active.y = pos.y;
+        renderUV();
+      }
+    });
+
+    uvCanvas.addEventListener('pointermove', (e) => {
+      if (!dragging || !selectedId) return;
+      const pos = getCanvasCoords(e);
+      const l = layers.find((x) => x.id === selectedId);
+      if (!l) return;
+      l.x = pos.x - dragOffset.x;
+      l.y = pos.y - dragOffset.y;
+      renderUV();
+    });
+
+    uvCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    document.getElementById('img-layer-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const fitScale = Math.min(800 / img.width, 800 / img.height, 1.5);
+        const layer = {
+          id: Date.now(), type: 'image', name: file.name, img,
+          x: SIZE / 2, y: SIZE / 2, scale: fitScale, rot: 0, opacity: 1, visible: true
+        };
+        layers.push(layer);
+        selectedId = layer.id;
+        refreshLayersUI();
+        renderUV();
+      };
+      img.src = URL.createObjectURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-add-text').addEventListener('click', () => {
+      const layer = {
+        id: Date.now(), type: 'text', name: 'SCUDO PRO', text: 'SCUDO PRO', color: '#ffffff',
+        x: SIZE / 2, y: SIZE / 2, scale: 1, rot: 0, opacity: 1, visible: true
+      };
+      layers.push(layer);
+      selectedId = layer.id;
+      refreshLayersUI();
+      renderUV();
+    });
+
+    document.getElementById('guide-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { guideImage = img; renderUV(); };
+      img.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById('base-color').addEventListener('input', (e) => { baseColor = e.target.value; renderUV(); });
+    document.getElementById('chk-show-guide').addEventListener('change', (e) => { showGuide = e.target.checked; renderUV(); });
+    document.getElementById('chk-flipy').addEventListener('change', (e) => {
+      canvasTexture.flipY = e.target.checked;
+      canvasTexture.needsUpdate = true;
+    });
+
+    document.getElementById('layer-scale').addEventListener('input', (e) => {
+      const l = layers.find((x) => x.id === selectedId);
+      if (l) { l.scale = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-rot').addEventListener('input', (e) => {
+      const l = layers.find((x) => x.id === selectedId);
+      if (l) { l.rot = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-opacity').addEventListener('input', (e) => {
+      const l = layers.find((x) => x.id === selectedId);
+      if (l) { l.opacity = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-text-input').addEventListener('input', (e) => {
+      const l = layers.find((x) => x.id === selectedId);
+      if (l) { l.text = e.target.value; l.name = e.target.value || 'Texto'; refreshLayersUI(); renderUV(); }
+    });
+    document.getElementById('layer-text-color').addEventListener('input', (e) => {
+      const l = layers.find((x) => x.id === selectedId);
+      if (l) { l.color = e.target.value; renderUV(); }
+    });
+    document.getElementById('btn-layer-del').addEventListener('click', () => {
+      layers = layers.filter((x) => x.id !== selectedId);
+      selectedId = layers.length ? layers[layers.length - 1].id : null;
+      refreshLayersUI();
+      renderUV();
+    });
+    document.getElementById('btn-layer-up').addEventListener('click', () => {
+      const i = layers.findIndex((x) => x.id === selectedId);
+      if (i >= 0 && i < layers.length - 1) {
+        [layers[i], layers[i + 1]] = [layers[i + 1], layers[i]];
+        refreshLayersUI();
+        renderUV();
+      }
+    });
+    document.getElementById('btn-layer-down').addEventListener('click', () => {
+      const i = layers.findIndex((x) => x.id === selectedId);
+      if (i > 0) {
+        [layers[i], layers[i - 1]] = [layers[i - 1], layers[i]];
+        refreshLayersUI();
+        renderUV();
+      }
+    });
+
+    document.getElementById('btn-export-uv').addEventListener('click', () => {
+      renderUV(false);
+      const a = document.createElement('a');
+      a.download = 'scudo-pro-uv-sublimacion.png';
+      a.href = uvCanvas.toDataURL('image/png');
+      a.click();
+      renderUV(true);
+    });
+
+    // ===== 2. MODELADO 3D (DERECHA) =====
+    const viewport = document.getElementById('right-col');
     const overlay = document.getElementById('overlay');
     const spinner = document.getElementById('spinner');
     const statusText = document.getElementById('status-text');
     const statusSub = document.getElementById('status-sub');
-    const partsList = document.getElementById('parts-list');
-    const statsBox = document.getElementById('stats-box');
-    const animCard = document.getElementById('anim-card');
-    const animNameEl = document.getElementById('anim-name');
-    const animScrub = document.getElementById('anim-scrub');
-    const btnPlay = document.getElementById('btn-play');
 
-    // Escena y render
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1115);
-
-    const camera = new THREE.PerspectiveCamera(40, viewport.clientWidth / viewport.clientHeight, 0.01, 100);
-    camera.position.set(0, 1.2, 2.5);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    const camera = new THREE.PerspectiveCamera(38, viewport.clientWidth / viewport.clientHeight, 0.01, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = true;
+    renderer.toneMappingExposure = 1.0;
     viewport.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -295,38 +642,24 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
 
-    // Luces de estudio
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
     keyLight.position.set(3, 5, 4);
-    keyLight.castShadow = true;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x88ccff, 0.6);
+    const rimLight = new THREE.DirectionalLight(0x9bd2ff, 0.55);
     rimLight.position.set(-3, 2, -4);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(6, 24, 0x2a3140, 0x1b202b);
-    scene.add(grid);
-
-    // Estado del modelo
     let currentRoot = null;
+    let telaMeshes = [];
+    let seamMeshes = [];
     let modelCenter = new THREE.Vector3();
     let modelSize = new THREE.Vector3(1, 1, 1);
-    let meshes = [];
-    let telaMeshes = [];
-    let currentTexture = null;
-    let mixer = null;
-    let action = null;
-    let isPlaying = true;
-    const clock = new THREE.Clock();
-
-    const loader = new GLTFLoader();
 
     function fitCamera(view = 'front') {
       const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
-      const dist = maxDim * 1.9;
+      const dist = maxDim * 1.75;
       controls.target.copy(modelCenter);
       if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
       else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
@@ -335,225 +668,72 @@
       controls.update();
     }
 
-    function clearCurrentModel() {
-      if (currentRoot) scene.remove(currentRoot);
-      meshes = [];
-      telaMeshes = [];
-      mixer = null;
-      action = null;
-      animCard.style.display = 'none';
-    }
+    const loader = new GLTFLoader();
 
-    function onModelLoaded(gltf, label) {
-      clearCurrentModel();
+    function onModelLoaded(gltf) {
+      if (currentRoot) scene.remove(currentRoot);
+      telaMeshes = [];
+      seamMeshes = [];
       currentRoot = gltf.scene;
       scene.add(currentRoot);
 
-      // Centrar y apoyar en el piso
       const box = new THREE.Box3().setFromObject(currentRoot);
       box.getSize(modelSize);
       box.getCenter(modelCenter);
-      currentRoot.position.x -= modelCenter.x;
-      currentRoot.position.z -= modelCenter.z;
-      currentRoot.position.y -= box.min.y;
-
-      const box2 = new THREE.Box3().setFromObject(currentRoot);
-      box2.getCenter(modelCenter);
-      box2.getSize(modelSize);
-
+      currentRoot.position.sub(modelCenter);
+      modelCenter.set(0, 0, 0);
       fitCamera('front');
-
-      // Analizar mallas
-      let totalVerts = 0;
-      let totalTris = 0;
-      partsList.innerHTML = '';
-      let statsHtml = '';
 
       currentRoot.traverse((obj) => {
         if (!obj.isMesh) return;
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-
-        // Clonar material para editar independientemente
-        if (obj.material) obj.material = obj.material.clone();
-        const mat = obj.material;
-        const name = (obj.name || obj.parent?.name || 'Malla').toUpperCase();
-        const geo = obj.geometry;
-        const verts = geo.attributes.position ? geo.attributes.position.count : 0;
-        const tris = geo.index ? geo.index.count / 3 : verts / 3;
-        totalVerts += verts;
-        totalTris += tris;
-        meshes.push(obj);
-
-        if (name.includes('TELA')) telaMeshes.push(obj);
-
-        // UI de cada parte
-        const item = document.createElement('div');
-        item.className = 'part-item';
-        const colorHex = mat?.color ? '#' + mat.color.getHexString() : '#ffffff';
-        const warn = verts > 100000 ? `<div class="warn-text">⚠ Alta densidad (${verts.toLocaleString()} vértices)</div>` : '';
-
-        item.innerHTML = `
-          <div class="part-title">
-            <span>${name}</span>
-            <input type="color" value="${colorHex}" data-color />
-          </div>
-          <div class="row">
-            <span class="muted">Rugosidad</span>
-            <input type="range" min="0" max="1" step="0.01" value="${mat?.roughness ?? 0.5}" data-rough />
-          </div>
-          <div class="row">
-            <span class="muted">Metalicidad</span>
-            <input type="range" min="0" max="1" step="0.01" value="${mat?.metalness ?? 0}" data-metal />
-          </div>
-          <div class="row">
-            <label><input type="checkbox" checked data-vis /> Visible</label>
-            <label><input type="checkbox" data-wire /> Wireframe</label>
-          </div>
-          ${warn}
-        `;
-        partsList.appendChild(item);
-
-        item.querySelector('[data-color]').addEventListener('input', (e) => {
-          if (mat?.color) mat.color.set(e.target.value);
-        });
-        item.querySelector('[data-rough]').addEventListener('input', (e) => {
-          if (mat) { mat.roughness = parseFloat(e.target.value); mat.needsUpdate = true; }
-        });
-        item.querySelector('[data-metal]').addEventListener('input', (e) => {
-          if (mat) { mat.metalness = parseFloat(e.target.value); mat.needsUpdate = true; }
-        });
-        item.querySelector('[data-vis]').addEventListener('change', (e) => {
-          obj.visible = e.target.checked;
-        });
-        item.querySelector('[data-wire]').addEventListener('change', (e) => {
-          if (mat) mat.wireframe = e.target.checked;
-        });
-
-        statsHtml += `<div><strong>${name}</strong>: ${verts.toLocaleString()} verts / ${Math.round(tris).toLocaleString()} tris</div>`;
+        obj.material = obj.material.clone();
+        const name = (obj.name || obj.parent?.name || '').toUpperCase();
+        if (name.includes('TELA')) {
+          obj.material.map = canvasTexture;
+          obj.material.color.set(0xffffff);
+          obj.material.roughness = 0.88;
+          obj.material.metalness = 0.0;
+          obj.material.needsUpdate = true;
+          telaMeshes.push(obj);
+        } else if (name.includes('COSTURA')) {
+          obj.material.color.set('#0f172a');
+          obj.material.roughness = 0.9;
+          seamMeshes.push(obj);
+        } else {
+          obj.material.roughness = 0.4;
+        }
       });
 
-      statsBox.innerHTML = `
-        <div style="margin-bottom:6px; color:#fff;"><strong>Archivo:</strong> ${label}</div>
-        <div><strong>Total:</strong> ${totalVerts.toLocaleString()} verts / ${Math.round(totalTris).toLocaleString()} tris</div>
-        <hr style="border-color:var(--border); margin:8px 0;" />
-        ${statsHtml}
-      `;
-
-      // Animaciones
-      if (gltf.animations && gltf.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(currentRoot);
-        const clip = gltf.animations[0];
-        action = mixer.clipAction(clip);
-        action.play();
-        animNameEl.textContent = clip.name || 'Animación 1';
-        animCard.style.display = 'block';
-      }
-
+      renderUV();
       overlay.classList.add('hidden');
     }
 
-    function loadFromUrl(url, isFallback = false) {
-      spinner.style.display = 'block';
-      overlay.classList.remove('hidden');
-      statusText.innerHTML = `Cargando <strong>PRO JERSEY.glb</strong>...`;
-      statusSub.textContent = url;
-
-      loader.load(
-        url,
-        (gltf) => onModelLoaded(gltf, 'PRO JERSEY.glb'),
-        (xhr) => {
-          if (xhr.total) {
-            const pct = Math.round((xhr.loaded / xhr.total) * 100);
-            statusSub.textContent = `Descargando: ${pct}%`;
-          }
-        },
-        () => {
-          if (!isFallback) {
-            loadFromUrl(FALLBACK_URL, true);
-          } else {
-            spinner.style.display = 'none';
-            statusText.innerHTML = `No se encontró <strong>PRO JERSEY.glb</strong> automáticamente`;
-            statusSub.textContent = 'Verifica que GitHub Pages esté activo o arrastra tu archivo .GLB directamente aquí.';
-          }
-        }
-      );
-    }
-
-    // Cargar archivo local (input o drag & drop)
-    function loadFile(file) {
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      spinner.style.display = 'block';
-      overlay.classList.remove('hidden');
-      statusText.textContent = `Cargando ${file.name}...`;
-      loader.load(url, (gltf) => {
-        onModelLoaded(gltf, file.name);
-        URL.revokeObjectURL(url);
-      });
-    }
-
-    document.getElementById('glb-input').addEventListener('change', (e) => loadFile(e.target.files[0]));
-
-    const dropHint = document.getElementById('drop-hint');
-    window.addEventListener('dragover', (e) => { e.preventDefault(); dropHint.classList.add('active'); });
-    window.addEventListener('dragleave', () => dropHint.classList.remove('active'));
-    window.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropHint.classList.remove('active');
-      if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+    document.getElementById('seam-color').addEventListener('input', (e) => {
+      seamMeshes.forEach((m) => m.material.color.set(e.target.value));
+    });
+    document.getElementById('tela-rough').addEventListener('input', (e) => {
+      const r = parseFloat(e.target.value);
+      telaMeshes.forEach((m) => { m.material.roughness = r; m.material.needsUpdate = true; });
     });
 
-    // Textura UV en TELA
-    function applyTextureToTela(tex) {
-      const targets = telaMeshes.length ? telaMeshes : meshes;
-      const flipY = document.getElementById('chk-flipy').checked;
-      if (tex) {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.flipY = flipY;
-        tex.needsUpdate = true;
-      }
-      targets.forEach((m) => {
-        if (!m.material) return;
-        m.material.map = tex || null;
-        if (tex) m.material.color.set(0xffffff);
-        m.material.needsUpdate = true;
+    function loadFromUrl(url, isFallback = false) {
+      loader.load(url, onModelLoaded, undefined, () => {
+        if (!isFallback) loadFromUrl(FALLBACK_URL, true);
+        else {
+          spinner.style.display = 'none';
+          statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
+          statusSub.textContent = 'Usa el botón ".GLB" arriba a la derecha.';
+        }
       });
     }
 
-    document.getElementById('tex-input').addEventListener('change', (e) => {
+    document.getElementById('glb-input').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
-      new THREE.TextureLoader().load(url, (tex) => {
-        currentTexture = tex;
-        applyTextureToTela(tex);
-      });
+      loader.load(url, (gltf) => { onModelLoaded(gltf); URL.revokeObjectURL(url); });
     });
 
-    document.getElementById('btn-clear-tex').addEventListener('click', () => {
-      currentTexture = null;
-      applyTextureToTela(null);
-    });
-
-    document.getElementById('chk-flipy').addEventListener('change', () => {
-      if (currentTexture) applyTextureToTela(currentTexture);
-    });
-
-    // Controles de animación
-    btnPlay.addEventListener('click', () => {
-      isPlaying = !isPlaying;
-      btnPlay.textContent = isPlaying ? 'Pausar' : 'Reproducir';
-      if (action) action.paused = !isPlaying;
-    });
-
-    animScrub.addEventListener('input', (e) => {
-      if (!action || !mixer) return;
-      const clip = action.getClip();
-      mixer.setTime(parseFloat(e.target.value) * clip.duration);
-    });
-
-    // Botones de cámara y captura
     document.querySelectorAll('[data-cam]').forEach((btn) => {
       btn.addEventListener('click', () => fitCamera(btn.dataset.cam));
     });
@@ -561,29 +741,25 @@
     document.getElementById('btn-shot').addEventListener('click', () => {
       renderer.render(scene, camera);
       const a = document.createElement('a');
-      a.download = 'scudo-pro-render.png';
+      a.download = 'scudo-pro-3d.png';
       a.href = renderer.domElement.toDataURL('image/png');
       a.click();
     });
 
-    window.addEventListener('resize', () => {
+    function onResize() {
       camera.aspect = viewport.clientWidth / viewport.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
     function animate() {
       requestAnimationFrame(animate);
-      const dt = clock.getDelta();
-      if (mixer && isPlaying && action) {
-        mixer.update(dt);
-        const clip = action.getClip();
-        animScrub.value = ((action.time % clip.duration) / clip.duration).toFixed(3);
-      }
       controls.update();
       renderer.render(scene, camera);
     }
 
+    renderUV();
     animate();
     loadFromUrl(PRIMARY_URL);
   </script>
