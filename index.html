@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scudo Pro — Configurador 3D (PRO JERSEY)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161920;
+      --border: #262b36;
+      --text: #e6e9ef;
+      --muted: #8b93a7;
+      --accent: #00b4ff;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+    #viewport {
+      flex: 1;
+      position: relative;
+      height: 100%;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Overlay de carga / error / drag */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 17, 21, 0.88);
+      z-index: 20;
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+    }
+    #overlay.hidden { display: none; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #drop-hint {
+      position: absolute;
+      inset: 12px;
+      border: 2px dashed var(--accent);
+      border-radius: 12px;
+      background: rgba(0, 180, 255, 0.08);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      pointer-events: none;
+      z-index: 15;
+    }
+    #drop-hint.active { display: flex; }
+
+    /* Barra superior flotante */
+    .topbar {
+      position: absolute;
+      top: 14px; left: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(22, 25, 32, 0.85);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+    .badge span { color: var(--accent); }
+
+    /* Botones de cámara abajo */
+    .cam-bar {
+      position: absolute;
+      bottom: 14px; left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      background: rgba(22, 25, 32, 0.85);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    /* Panel lateral */
+    #sidebar {
+      width: 320px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      height: 100%;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .card {
+      background: rgba(15, 17, 21, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .btn {
+      background: #222733;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #081018;
+      border: none;
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+    .row:last-child { margin-bottom: 0; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    input[type="color"] {
+      width: 32px; height: 24px;
+      border: none; background: none; cursor: pointer;
+    }
+    .part-item {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .part-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .part-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+    .warn-text { color: var(--warn); font-size: 0.75rem; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 0.78rem; }
+    .hidden-input { display: none; }
+    .flex-gap { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div class="topbar">
+      <div class="badge">SCUDO PRO <span>3D</span> — PRO JERSEY</div>
+      <label class="btn" style="cursor:pointer;">
+        Cargar otro .GLB
+        <input id="glb-input" type="file" accept=".glb,.gltf" class="hidden-input" />
+      </label>
+    </div>
+
+    <div id="drop-hint">Suelta tu archivo .GLB aquí</div>
+
+    <div id="overlay">
+      <div class="spinner" id="spinner"></div>
+      <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
+      <div class="muted" id="status-sub">Conectando con el repositorio</div>
+    </div>
+
+    <div class="cam-bar">
+      <button class="btn" data-cam="front">Frente</button>
+      <button class="btn" data-cam="back">Espalda</button>
+      <button class="btn" data-cam="side">Costado</button>
+      <button class="btn" data-cam="reset">Centrar</button>
+      <button class="btn btn-primary" id="btn-shot">Captura PNG</button>
+    </div>
+  </div>
+
+  <aside id="sidebar">
+    <div class="card">
+      <h2>Sublimación / Arte UV (TELA)</h2>
+      <div class="flex-gap" style="margin-bottom:8px;">
+        <label class="btn btn-primary" style="cursor:pointer; flex:1; text-align:center;">
+          Subir Imagen
+          <input id="tex-input" type="file" accept="image/*" class="hidden-input" />
+        </label>
+        <button class="btn" id="btn-clear-tex">Quitar</button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chk-flipy" /> Invertir UV (flipY)</label>
+      </div>
+      <p class="muted">Se aplica automáticamente sobre la malla <strong>TELA</strong>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Partes y Materiales</h2>
+      <div id="parts-list"><span class="muted">Esperando modelo...</span></div>
+    </div>
+
+    <div class="card" id="anim-card" style="display:none;">
+      <h2>Animación</h2>
+      <div class="row">
+        <button class="btn btn-primary" id="btn-play">Pausar</button>
+        <span id="anim-name" class="muted">Take 001</span>
+      </div>
+      <div class="row">
+        <input type="range" id="anim-scrub" min="0" max="1" step="0.001" value="0" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Estadísticas de Geometría</h2>
+      <div id="stats-box" class="muted">Cargando...</div>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const PRIMARY_URL = './PRO%20JERSEY.glb';
+    const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
+
+    const viewport = document.getElementById('viewport');
+    const overlay = document.getElementById('overlay');
+    const spinner = document.getElementById('spinner');
+    const statusText = document.getElementById('status-text');
+    const statusSub = document.getElementById('status-sub');
+    const partsList = document.getElementById('parts-list');
+    const statsBox = document.getElementById('stats-box');
+    const animCard = document.getElementById('anim-card');
+    const animNameEl = document.getElementById('anim-name');
+    const animScrub = document.getElementById('anim-scrub');
+    const btnPlay = document.getElementById('btn-play');
+
+    // Escena y render
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1115);
+
+    const camera = new THREE.PerspectiveCamera(40, viewport.clientWidth / viewport.clientHeight, 0.01, 100);
+    camera.position.set(0, 1.2, 2.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    viewport.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    // Luces de estudio
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(3, 5, 4);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x88ccff, 0.6);
+    rimLight.position.set(-3, 2, -4);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(6, 24, 0x2a3140, 0x1b202b);
+    scene.add(grid);
+
+    // Estado del modelo
+    let currentRoot = null;
+    let modelCenter = new THREE.Vector3();
+    let modelSize = new THREE.Vector3(1, 1, 1);
+    let meshes = [];
+    let telaMeshes = [];
+    let currentTexture = null;
+    let mixer = null;
+    let action = null;
+    let isPlaying = true;
+    const clock = new THREE.Clock();
+
+    const loader = new GLTFLoader();
+
+    function fitCamera(view = 'front') {
+      const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
+      const dist = maxDim * 1.9;
+      controls.target.copy(modelCenter);
+      if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
+      else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
+      else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
+      camera.lookAt(modelCenter);
+      controls.update();
+    }
+
+    function clearCurrentModel() {
+      if (currentRoot) scene.remove(currentRoot);
+      meshes = [];
+      telaMeshes = [];
+      mixer = null;
+      action = null;
+      animCard.style.display = 'none';
+    }
+
+    function onModelLoaded(gltf, label) {
+      clearCurrentModel();
+      currentRoot = gltf.scene;
+      scene.add(currentRoot);
+
+      // Centrar y apoyar en el piso
+      const box = new THREE.Box3().setFromObject(currentRoot);
+      box.getSize(modelSize);
+      box.getCenter(modelCenter);
+      currentRoot.position.x -= modelCenter.x;
+      currentRoot.position.z -= modelCenter.z;
+      currentRoot.position.y -= box.min.y;
+
+      const box2 = new THREE.Box3().setFromObject(currentRoot);
+      box2.getCenter(modelCenter);
+      box2.getSize(modelSize);
+
+      fitCamera('front');
+
+      // Analizar mallas
+      let totalVerts = 0;
+      let totalTris = 0;
+      partsList.innerHTML = '';
+      let statsHtml = '';
+
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+
+        // Clonar material para editar independientemente
+        if (obj.material) obj.material = obj.material.clone();
+        const mat = obj.material;
+        const name = (obj.name || obj.parent?.name || 'Malla').toUpperCase();
+        const geo = obj.geometry;
+        const verts = geo.attributes.position ? geo.attributes.position.count : 0;
+        const tris = geo.index ? geo.index.count / 3 : verts / 3;
+        totalVerts += verts;
+        totalTris += tris;
+        meshes.push(obj);
+
+        if (name.includes('TELA')) telaMeshes.push(obj);
+
+        // UI de cada parte
+        const item = document.createElement('div');
+        item.className = 'part-item';
+        const colorHex = mat?.color ? '#' + mat.color.getHexString() : '#ffffff';
+        const warn = verts > 100000 ? `<div class="warn-text">⚠ Alta densidad (${verts.toLocaleString()} vértices)</div>` : '';
+
+        item.innerHTML = `
+          <div class="part-title">
+            <span>${name}</span>
+            <input type="color" value="${colorHex}" data-color />
+          </div>
+          <div class="row">
+            <span class="muted">Rugosidad</span>
+            <input type="range" min="0" max="1" step="0.01" value="${mat?.roughness ?? 0.5}" data-rough />
+          </div>
+          <div class="row">
+            <span class="muted">Metalicidad</span>
+            <input type="range" min="0" max="1" step="0.01" value="${mat?.metalness ?? 0}" data-metal />
+          </div>
+          <div class="row">
+            <label><input type="checkbox" checked data-vis /> Visible</label>
+            <label><input type="checkbox" data-wire /> Wireframe</label>
+          </div>
+          ${warn}
+        `;
+        partsList.appendChild(item);
+
+        item.querySelector('[data-color]').addEventListener('input', (e) => {
+          if (mat?.color) mat.color.set(e.target.value);
+        });
+        item.querySelector('[data-rough]').addEventListener('input', (e) => {
+          if (mat) { mat.roughness = parseFloat(e.target.value); mat.needsUpdate = true; }
+        });
+        item.querySelector('[data-metal]').addEventListener('input', (e) => {
+          if (mat) { mat.metalness = parseFloat(e.target.value); mat.needsUpdate = true; }
+        });
+        item.querySelector('[data-vis]').addEventListener('change', (e) => {
+          obj.visible = e.target.checked;
+        });
+        item.querySelector('[data-wire]').addEventListener('change', (e) => {
+          if (mat) mat.wireframe = e.target.checked;
+        });
+
+        statsHtml += `<div><strong>${name}</strong>: ${verts.toLocaleString()} verts / ${Math.round(tris).toLocaleString()} tris</div>`;
+      });
+
+      statsBox.innerHTML = `
+        <div style="margin-bottom:6px; color:#fff;"><strong>Archivo:</strong> ${label}</div>
+        <div><strong>Total:</strong> ${totalVerts.toLocaleString()} verts / ${Math.round(totalTris).toLocaleString()} tris</div>
+        <hr style="border-color:var(--border); margin:8px 0;" />
+        ${statsHtml}
+      `;
+
+      // Animaciones
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(currentRoot);
+        const clip = gltf.animations[0];
+        action = mixer.clipAction(clip);
+        action.play();
+        animNameEl.textContent = clip.name || 'Animación 1';
+        animCard.style.display = 'block';
+      }
+
+      overlay.classList.add('hidden');
+    }
+
+    function loadFromUrl(url, isFallback = false) {
+      spinner.style.display = 'block';
+      overlay.classList.remove('hidden');
+      statusText.innerHTML = `Cargando <strong>PRO JERSEY.glb</strong>...`;
+      statusSub.textContent = url;
+
+      loader.load(
+        url,
+        (gltf) => onModelLoaded(gltf, 'PRO JERSEY.glb'),
+        (xhr) => {
+          if (xhr.total) {
+            const pct = Math.round((xhr.loaded / xhr.total) * 100);
+            statusSub.textContent = `Descargando: ${pct}%`;
+          }
+        },
+        () => {
+          if (!isFallback) {
+            loadFromUrl(FALLBACK_URL, true);
+          } else {
+            spinner.style.display = 'none';
+            statusText.innerHTML = `No se encontró <strong>PRO JERSEY.glb</strong> automáticamente`;
+            statusSub.textContent = 'Verifica que GitHub Pages esté activo o arrastra tu archivo .GLB directamente aquí.';
+          }
+        }
+      );
+    }
+
+    // Cargar archivo local (input o drag & drop)
+    function loadFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      spinner.style.display = 'block';
+      overlay.classList.remove('hidden');
+      statusText.textContent = `Cargando ${file.name}...`;
+      loader.load(url, (gltf) => {
+        onModelLoaded(gltf, file.name);
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    document.getElementById('glb-input').addEventListener('change', (e) => loadFile(e.target.files[0]));
+
+    const dropHint = document.getElementById('drop-hint');
+    window.addEventListener('dragover', (e) => { e.preventDefault(); dropHint.classList.add('active'); });
+    window.addEventListener('dragleave', () => dropHint.classList.remove('active'));
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropHint.classList.remove('active');
+      if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+    });
+
+    // Textura UV en TELA
+    function applyTextureToTela(tex) {
+      const targets = telaMeshes.length ? telaMeshes : meshes;
+      const flipY = document.getElementById('chk-flipy').checked;
+      if (tex) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = flipY;
+        tex.needsUpdate = true;
+      }
+      targets.forEach((m) => {
+        if (!m.material) return;
+        m.material.map = tex || null;
+        if (tex) m.material.color.set(0xffffff);
+        m.material.needsUpdate = true;
+      });
+    }
+
+    document.getElementById('tex-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      new THREE.TextureLoader().load(url, (tex) => {
+        currentTexture = tex;
+        applyTextureToTela(tex);
+      });
+    });
+
+    document.getElementById('btn-clear-tex').addEventListener('click', () => {
+      currentTexture = null;
+      applyTextureToTela(null);
+    });
+
+    document.getElementById('chk-flipy').addEventListener('change', () => {
+      if (currentTexture) applyTextureToTela(currentTexture);
+    });
+
+    // Controles de animación
+    btnPlay.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+      if (action) action.paused = !isPlaying;
+    });
+
+    animScrub.addEventListener('input', (e) => {
+      if (!action || !mixer) return;
+      const clip = action.getClip();
+      mixer.setTime(parseFloat(e.target.value) * clip.duration);
+    });
+
+    // Botones de cámara y captura
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => fitCamera(btn.dataset.cam));
+    });
+
+    document.getElementById('btn-shot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.download = 'scudo-pro-render.png';
+      a.href = renderer.domElement.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewport.clientWidth / viewport.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (mixer && isPlaying && action) {
+        mixer.update(dt);
+        const clip = action.getClip();
+        animScrub.value = ((action.time % clip.duration) / clip.duration).toFixed(3);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+    loadFromUrl(PRIMARY_URL);
+  </script>
+</body>
+</html>
