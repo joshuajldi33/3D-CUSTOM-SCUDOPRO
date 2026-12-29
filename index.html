@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — Moldes | Modelado</title>
+  <title>Scudo Pro Studio 3D — V-1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -52,6 +52,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-start;
+      gap: 10px;
       padding: 10px 16px;
       background: #0d0f12;
       border-bottom: 1px solid var(--border);
@@ -67,6 +68,17 @@
     }
     .brand img { height: 40px; width: auto; display: block; }
     .brand .fallback-text span { color: var(--accent); }
+    .version-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ff9c54;
+      background: rgba(255, 107, 0, 0.14);
+      border: 1px solid rgba(255, 107, 0, 0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+      user-select: none;
+    }
 
     .menu-bar {
       position: relative;
@@ -271,7 +283,7 @@
       position: absolute;
       top: 12px; left: 12px; right: 12px;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       gap: 8px;
       z-index: 10;
@@ -424,6 +436,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
+      <span class="version-badge">V-1</span>
     </div>
 
     <div class="menu-bar">
@@ -552,7 +565,6 @@
 
     <div class="topbar-3d">
       <div class="pill-group"><strong>PRO JERSEY</strong></div>
-      <div class="pill-group" id="mask-status" style="font-size:0.7rem; color:#9ca3af;">Cargando máscaras...</div>
     </div>
 
     <div class="light-panel">
@@ -604,8 +616,11 @@
 
       const PRIMARY_URL = './PRO%20JERSEY.glb';
       const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
-      const GUIDE_URL = './guia-moldes.png';
+      const GUIDE_URL = './gu%C3%ADa-moldes.png';
       const MASK_URL = './mascara-zonas.png';
+      const LOGO_PECHO_URL = './logo-scudo-pecho.png';
+      const LOGO_BOLSILLO_URL = './logo-scudo-bolsillo.png';
+      const REFLECTIVOS_URL = './reflectivos-fijos.png';
       const OUTSIDE_BG_COLOR = '#cfd4dc';
 
       let currentRoot = null;
@@ -658,7 +673,6 @@
       const zoneMasks = {};
       let allZonesMaskCanvas = null;
       let maskRawCtx = null;
-      const maskStatus = document.getElementById('mask-status');
 
       let activeZone = 'all';
       let baseColor = '#1f2429';
@@ -670,6 +684,12 @@
       let zonePatterns = {};
 
       let guideImage = null;
+      let reflectivosImage = null;
+      const fixedLogos = {
+        pecho: null,
+        bolsillo: null
+      };
+
       let items = [];
       let selectedId = null;
       let dragging = false;
@@ -915,492 +935,4 @@
 
       function hitTestZone(x, y) {
         if (!maskRawCtx) return null;
-        const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
-        const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
-        for (const [key, mask] of Object.entries(zoneMasks)) {
-          const mCtx = mask.canvas.getContext('2d', { willReadFrequently: true });
-          if (mCtx.getImageData(px, py, 1, 1).data[3] > 128) return key;
-        }
-        const d = maskRawCtx.getImageData(px, py, 1, 1).data;
-        if (d[3] < 64) return null;
-        return findNearestZone(d[0], d[1], d[2]);
-      }
-
-      const maskImg = new Image();
-      maskImg.crossOrigin = 'anonymous';
-      maskImg.onload = () => {
-        try {
-          const mCanvas = document.createElement('canvas');
-          mCanvas.width = SIZE;
-          mCanvas.height = SIZE;
-          const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
-          mCtx.drawImage(maskImg, 0, 0, SIZE, SIZE);
-          maskRawCtx = mCtx;
-          const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
-
-          const allCanvas = document.createElement('canvas');
-          allCanvas.width = SIZE;
-          allCanvas.height = SIZE;
-          const allCtx = allCanvas.getContext('2d');
-          const allImg = allCtx.createImageData(SIZE, SIZE);
-          const allOut = allImg.data;
-
-          const buffers = {};
-          const bounds = {};
-          for (const key of ZONE_KEYS) {
-            const zCanvas = document.createElement('canvas');
-            zCanvas.width = SIZE;
-            zCanvas.height = SIZE;
-            const zCtx = zCanvas.getContext('2d');
-            const outImg = zCtx.createImageData(SIZE, SIZE);
-            buffers[key] = { zCanvas, zCtx, outImg, out: outImg.data };
-            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0, maxY: 0, found: false };
-          }
-
-          for (let i = 0; i < srcData.length; i += 4) {
-            if (srcData[i + 3] < 128) continue;
-            const bestKey = findNearestZone(srcData[i], srcData[i + 1], srcData[i + 2]);
-            if (!bestKey) continue;
-            const out = buffers[bestKey].out;
-            out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
-            allOut[i] = 255; allOut[i + 1] = 255; allOut[i + 2] = 255; allOut[i + 3] = 255;
-            const px = (i / 4) % SIZE;
-            const py = Math.floor((i / 4) / SIZE);
-            const b = bounds[bestKey];
-            if (px < b.minX) b.minX = px;
-            if (px > b.maxX) b.maxX = px;
-            if (py < b.minY) b.minY = py;
-            if (py > b.maxY) b.maxY = py;
-            b.found = true;
-          }
-
-          allCtx.putImageData(allImg, 0, 0);
-          allZonesMaskCanvas = allCanvas;
-
-          let count = 0;
-          for (const key of ZONE_KEYS) {
-            const b = bounds[key];
-            if (!b.found) continue;
-            const { zCanvas, zCtx, outImg } = buffers[key];
-            zCtx.putImageData(outImg, 0, 0);
-            const hlCanvas = document.createElement('canvas');
-            hlCanvas.width = SIZE;
-            hlCanvas.height = SIZE;
-            const hlCtx = hlCanvas.getContext('2d');
-            hlCtx.drawImage(zCanvas, 0, 0);
-            hlCtx.globalCompositeOperation = 'source-in';
-            hlCtx.fillStyle = '#ff6b00';
-            hlCtx.fillRect(0, 0, SIZE, SIZE);
-            zoneMasks[key] = {
-              canvas: zCanvas, highlight: hlCanvas,
-              minX: b.minX, minY: b.minY,
-              cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2,
-              w: Math.max(80, b.maxX - b.minX), h: Math.max(80, b.maxY - b.minY)
-            };
-            count++;
-          }
-
-          maskStatus.textContent = count > 0 ? `${count} / 14 zonas activas` : 'Sin zonas detectadas';
-          maskStatus.style.color = count > 0 ? '#ff9c54' : '#ef4444';
-          renderUV();
-        } catch (err) {
-          maskStatus.textContent = 'Error leyendo máscara';
-          console.error(err);
-        }
-      };
-      maskImg.onerror = () => { maskStatus.textContent = 'No se encontró mascara-zonas.png'; };
-      maskImg.src = MASK_URL;
-
-      const autoGuide = new Image();
-      autoGuide.crossOrigin = 'anonymous';
-      autoGuide.onload = () => { guideImage = autoGuide; renderUV(); };
-      autoGuide.src = GUIDE_URL;
-
-      const texCanvas = document.createElement('canvas');
-      texCanvas.width = SIZE;
-      texCanvas.height = SIZE;
-      const texCtx = texCanvas.getContext('2d');
-      const canvasTexture = new THREE.CanvasTexture(texCanvas);
-      canvasTexture.colorSpace = THREE.SRGBColorSpace;
-      canvasTexture.flipY = false;
-
-      const tempLayerCanvas = document.createElement('canvas');
-      tempLayerCanvas.width = SIZE;
-      tempLayerCanvas.height = SIZE;
-      const tempCtx = tempLayerCanvas.getContext('2d');
-
-      function drawSingleItem(targetCtx, item) {
-        targetCtx.save();
-        targetCtx.globalAlpha = item.opacity;
-        targetCtx.translate(item.x, item.y);
-        targetCtx.rotate((item.rot * Math.PI) / 180);
-        if (item.type === 'image' && item.img) {
-          const w = item.img.width * item.scale;
-          const h = item.img.height * item.scale;
-          targetCtx.drawImage(item.img, -w / 2, -h / 2, w, h);
-        } else if (item.type === 'text') {
-          const fontSize = Math.round(140 * item.scale);
-          targetCtx.font = `800 ${fontSize}px "${item.font || 'Anton'}", system-ui, sans-serif`;
-          targetCtx.textAlign = 'center';
-          targetCtx.textBaseline = 'middle';
-          targetCtx.fillStyle = item.color || '#ffffff';
-          targetCtx.fillText(item.text, 0, 0);
-        }
-        targetCtx.restore();
-      }
-
-      function drawDesign(targetCtx, includeGuide) {
-        targetCtx.clearRect(0, 0, SIZE, SIZE);
-        targetCtx.fillStyle = includeGuide ? OUTSIDE_BG_COLOR : baseColor;
-        targetCtx.fillRect(0, 0, SIZE, SIZE);
-
-        if (allZonesMaskCanvas) {
-          tempCtx.clearRect(0, 0, SIZE, SIZE);
-          if (basePattern && basePattern !== 'none') drawPattern(tempCtx, basePattern, basePatternColors);
-          else { tempCtx.fillStyle = baseColor; tempCtx.fillRect(0, 0, SIZE, SIZE); }
-          tempCtx.save();
-          tempCtx.globalCompositeOperation = 'destination-in';
-          tempCtx.drawImage(allZonesMaskCanvas, 0, 0);
-          tempCtx.restore();
-          targetCtx.drawImage(tempLayerCanvas, 0, 0);
-        }
-
-        for (const [zoneKey, color] of Object.entries(zoneColors)) {
-          const mask = zoneMasks[zoneKey];
-          if (!mask || !color) continue;
-          tempCtx.clearRect(0, 0, SIZE, SIZE);
-          tempCtx.fillStyle = color;
-          tempCtx.fillRect(0, 0, SIZE, SIZE);
-          tempCtx.save();
-          tempCtx.globalCompositeOperation = 'destination-in';
-          tempCtx.drawImage(mask.canvas, 0, 0);
-          tempCtx.restore();
-          targetCtx.drawImage(tempLayerCanvas, 0, 0);
-        }
-
-        for (const [zoneKey, pat] of Object.entries(zonePatterns)) {
-          const mask = zoneMasks[zoneKey];
-          if (!mask || !pat || pat.type === 'none') continue;
-          tempCtx.clearRect(0, 0, SIZE, SIZE);
-          drawPattern(tempCtx, pat.type, pat.colors);
-          tempCtx.save();
-          tempCtx.globalCompositeOperation = 'destination-in';
-          tempCtx.drawImage(mask.canvas, 0, 0);
-          tempCtx.restore();
-          targetCtx.drawImage(tempLayerCanvas, 0, 0);
-        }
-
-        for (const item of items) {
-          const clipCanvas = (item.zone && item.zone !== 'all' && zoneMasks[item.zone])
-            ? zoneMasks[item.zone].canvas
-            : allZonesMaskCanvas;
-          if (clipCanvas) {
-            tempCtx.clearRect(0, 0, SIZE, SIZE);
-            drawSingleItem(tempCtx, item);
-            tempCtx.save();
-            tempCtx.globalCompositeOperation = 'destination-in';
-            tempCtx.drawImage(clipCanvas, 0, 0);
-            tempCtx.restore();
-            targetCtx.drawImage(tempLayerCanvas, 0, 0);
-          } else {
-            drawSingleItem(targetCtx, item);
-          }
-        }
-
-        if (includeGuide) {
-          if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
-            targetCtx.save();
-            targetCtx.globalAlpha = 0.24;
-            targetCtx.drawImage(zoneMasks[activeZone].highlight, 0, 0);
-            targetCtx.restore();
-          }
-          if (guideImage) {
-            targetCtx.save();
-            targetCtx.globalAlpha = 0.55;
-            targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
-            targetCtx.restore();
-          }
-        }
-      }
-
-      function updateBlurredBackground() {
-        if (!bgBlurCtx || !bgBlurCanvas) return;
-        try {
-          bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-          const fMask = zoneMasks.frente;
-          if (fMask) {
-            bgBlurCtx.drawImage(texCanvas, fMask.minX, fMask.minY, fMask.w, fMask.h, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-          } else {
-            bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-          }
-        } catch (e) {}
-      }
-
-      function renderUV() {
-        drawDesign(ctx, true);
-        drawDesign(texCtx, false);
-        updateBlurredBackground();
-        canvasTexture.needsUpdate = true;
-      }
-
-      function syncTransformPanel() {
-        const empty = document.getElementById('transform-empty');
-        const box = document.getElementById('transform-controls');
-        const textBox = document.getElementById('text-edit-box');
-        const item = items.find((l) => l.id === selectedId);
-        if (!item) { empty.style.display = 'block'; box.style.display = 'none'; return; }
-        empty.style.display = 'none';
-        box.style.display = 'block';
-        document.getElementById('layer-scale').value = item.scale;
-        document.getElementById('layer-rot').value = item.rot;
-        document.getElementById('layer-opacity').value = item.opacity;
-        if (item.type === 'text') {
-          textBox.style.display = 'block';
-          document.getElementById('layer-text-input').value = item.text;
-          document.getElementById('layer-text-font').value = item.font || 'Anton';
-          document.getElementById('layer-text-color').value = item.color;
-        } else {
-          textBox.style.display = 'none';
-        }
-      }
-
-      document.querySelectorAll('.zone-btn').forEach((btn) => {
-        btn.addEventListener('click', () => selectZone(btn.dataset.zone));
-      });
-
-      function getCanvasCoords(e) {
-        const rect = uvCanvas.getBoundingClientRect();
-        return {
-          x: (e.clientX - rect.left) * (uvCanvas.width / rect.width),
-          y: (e.clientY - rect.top) * (uvCanvas.height / rect.height),
-        };
-      }
-
-      uvCanvas.addEventListener('pointerdown', (e) => {
-        const pos = getCanvasCoords(e);
-        dragMoved = false;
-        const clickedZone = hitTestZone(pos.x, pos.y);
-        if (clickedZone) {
-          for (let i = items.length - 1; i >= 0; i--) {
-            const l = items[i];
-            if (l.zone !== clickedZone) continue;
-            const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
-            if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
-              selectedId = l.id; dragging = true; dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
-              uvCanvas.setPointerCapture(e.pointerId); selectZone(clickedZone); syncTransformPanel(); return;
-            }
-          }
-          selectedId = null; selectZone(clickedZone); syncTransformPanel(); return;
-        }
-        for (let i = items.length - 1; i >= 0; i--) {
-          const l = items[i];
-          if (l.zone !== 'all') continue;
-          const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
-          if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
-            selectedId = l.id; dragging = true; dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
-            uvCanvas.setPointerCapture(e.pointerId); syncTransformPanel(); return;
-          }
-        }
-        selectedId = null; selectZone('all'); syncTransformPanel();
-      });
-
-      uvCanvas.addEventListener('pointermove', (e) => {
-        if (!dragging || !selectedId) return;
-        const pos = getCanvasCoords(e);
-        const l = items.find((x) => x.id === selectedId);
-        if (!l) return;
-        l.x = pos.x - dragOffset.x; l.y = pos.y - dragOffset.y; dragMoved = true; renderUV();
-      });
-      uvCanvas.addEventListener('pointerup', () => { if (dragging && dragMoved) pushHistory(); dragging = false; });
-
-      function getSpawnCenter(zoneKey) {
-        if (zoneKey !== 'all' && zoneMasks[zoneKey]) {
-          return { x: zoneMasks[zoneKey].cx, y: zoneMasks[zoneKey].cy, w: zoneMasks[zoneKey].w, h: zoneMasks[zoneKey].h };
-        }
-        return { x: SIZE / 2, y: SIZE / 2, w: SIZE * 0.5, h: SIZE * 0.5 };
-      }
-
-      document.getElementById('img-layer-input').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const img = new Image();
-        img.onload = () => {
-          const sp = getSpawnCenter(activeZone);
-          const fitScale = Math.min((sp.w * 0.85) / img.width, (sp.h * 0.85) / img.height, 1.5);
-          const item = { id: Date.now(), type: 'image', img, zone: activeZone, x: sp.x, y: sp.y, scale: fitScale, rot: 0, opacity: 1 };
-          items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
-        };
-        img.src = URL.createObjectURL(file); e.target.value = '';
-      });
-
-      document.getElementById('btn-add-text').addEventListener('click', () => {
-        const sp = getSpawnCenter(activeZone);
-        const item = { id: Date.now(), type: 'text', text: 'SCUDO PRO', font: 'Anton', color: '#ffffff', zone: activeZone, x: sp.x, y: sp.y, scale: activeZone === 'all' ? 1 : 0.65, rot: 0, opacity: 1 };
-        items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
-      });
-
-      colorInput.addEventListener('input', (e) => {
-        if (activeZone === 'all') { baseColor = e.target.value; basePattern = 'none'; }
-        else { zoneColors[activeZone] = e.target.value; delete zonePatterns[activeZone]; }
-        syncPatternUI(); renderUV();
-      });
-      colorInput.addEventListener('change', () => pushHistory());
-
-      document.getElementById('layer-scale').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.scale = parseFloat(e.target.value); renderUV(); } });
-      document.getElementById('layer-scale').addEventListener('change', () => pushHistory());
-      document.getElementById('layer-rot').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.rot = parseFloat(e.target.value); renderUV(); } });
-      document.getElementById('layer-rot').addEventListener('change', () => pushHistory());
-      document.getElementById('layer-opacity').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.opacity = parseFloat(e.target.value); renderUV(); } });
-      document.getElementById('layer-opacity').addEventListener('change', () => pushHistory());
-      document.getElementById('layer-text-input').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.text = e.target.value; renderUV(); } });
-      document.getElementById('layer-text-input').addEventListener('change', () => pushHistory());
-      document.getElementById('layer-text-font').addEventListener('change', (e) => {
-        const l = items.find((x) => x.id === selectedId);
-        if (!l) return;
-        l.font = e.target.value;
-        if (document.fonts && document.fonts.load) document.fonts.load(`800 100px "${l.font}"`).then(() => renderUV());
-        renderUV(); pushHistory();
-      });
-      document.getElementById('layer-text-color').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.color = e.target.value; renderUV(); } });
-      document.getElementById('layer-text-color').addEventListener('change', () => pushHistory());
-      document.getElementById('btn-layer-del').addEventListener('click', () => {
-        items = items.filter((x) => x.id !== selectedId);
-        selectedId = items.length ? items[items.length - 1].id : null;
-        syncTransformPanel(); renderUV(); pushHistory();
-      });
-
-      statusSub.textContent = '2/3 Creando visor 3D...';
-      const threeContainer = document.getElementById('three-container');
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(38, threeContainer.clientWidth / threeContainer.clientHeight, 0.01, 100);
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.NoToneMapping;
-      threeContainer.appendChild(renderer.domElement);
-
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      const BASE_AMBIENT = 2.30;
-      const BASE_DIRECT = 1.65;
-      const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
-      scene.add(ambientLight);
-      const frontLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
-      frontLight.position.set(2, 4, 5); scene.add(frontLight);
-      const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
-      backLight.position.set(-2, 4, -5); scene.add(backLight);
-
-      const ctrlLight = document.getElementById('ctrl-light');
-      const valLight = document.getElementById('val-light');
-      ctrlLight.addEventListener('input', () => {
-        const mult = parseFloat(ctrlLight.value);
-        ambientLight.intensity = BASE_AMBIENT * mult;
-        frontLight.intensity = BASE_DIRECT * mult;
-        backLight.intensity = BASE_DIRECT * mult;
-        valLight.textContent = `${Math.round(mult * 100)}%`;
-      });
-
-      const raycaster = new THREE.Raycaster();
-      const pointer = new THREE.Vector2();
-      renderer.domElement.addEventListener('dblclick', (e) => {
-        if (!currentRoot) return;
-        const rect = renderer.domElement.getBoundingClientRect();
-        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObject(currentRoot, true);
-        for (const hit of hits) {
-          if (hit.uv) {
-            const zone = hitTestZone(hit.uv.x * SIZE, hit.uv.y * SIZE);
-            if (zone) { selectZone(zone); return; }
-          }
-        }
-      });
-
-      function fitCamera(view = 'front') {
-        const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
-        const dist = maxDim * 1.75;
-        controls.target.copy(modelCenter);
-        if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
-        else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
-        else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
-        camera.lookAt(modelCenter);
-        controls.update();
-      }
-
-      const loader = new GLTFLoader();
-      function onModelLoaded(gltf) {
-        if (currentRoot) scene.remove(currentRoot);
-        currentRoot = gltf.scene;
-        scene.add(currentRoot);
-        const box = new THREE.Box3().setFromObject(currentRoot);
-        box.getSize(modelSize); box.getCenter(modelCenter);
-        currentRoot.position.sub(modelCenter);
-        modelCenter.set(0, 0, 0);
-        fitCamera('front');
-
-        currentRoot.traverse((obj) => {
-          if (!obj.isMesh) return;
-          obj.material = obj.material.clone();
-          const name = (obj.name || obj.parent?.name || '').toUpperCase();
-          if (name.includes('TELA')) {
-            obj.material.map = canvasTexture; obj.material.color.set(0xffffff);
-            obj.material.roughness = 0.60; obj.material.metalness = 0.0;
-            obj.material.needsUpdate = true;
-          } else if (name.includes('COSTURA')) {
-            obj.material.color.set('#000000'); obj.material.transparent = true;
-            obj.material.opacity = 0.14; obj.material.roughness = 0.75;
-            obj.material.depthWrite = false; obj.material.needsUpdate = true;
-          } else {
-            obj.material.roughness = 0.45;
-          }
-        });
-        renderUV();
-        overlay.classList.add('hidden');
-      }
-
-      function loadFromUrl(url, isFallback = false) {
-        statusSub.textContent = '3/3 Descargando PRO JERSEY.glb...';
-        loader.load(url, onModelLoaded, undefined, (err) => {
-          if (!isFallback) loadFromUrl(FALLBACK_URL, true);
-          else {
-            spinner.style.display = 'none';
-            statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
-            statusSub.textContent = err?.message || 'Verifica que PRO JERSEY.glb esté en el repositorio.';
-          }
-        });
-      }
-
-      document.querySelectorAll('[data-cam]').forEach((btn) => { btn.addEventListener('click', () => fitCamera(btn.dataset.cam)); });
-      document.getElementById('btn-shot').addEventListener('click', () => {
-        renderer.render(scene, camera);
-        const a = document.createElement('a'); a.download = 'scudo-pro-3d.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click();
-      });
-      window.addEventListener('resize', () => {
-        camera.aspect = threeContainer.clientWidth / threeContainer.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
-      });
-
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-        renderer.render(scene, camera);
-      }
-
-      syncColorPickerUI();
-      syncPatternUI();
-      pushHistory();
-      renderUV();
-      animate();
-      loadFromUrl(PRIMARY_URL);
-    } catch (err) {
-      spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar la app';
-      statusSub.textContent = err?.message || String(err);
-    }
-  </script>
-</body>
-</html>
+        const px = Math.
