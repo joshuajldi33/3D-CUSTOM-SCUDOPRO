@@ -366,4 +366,1273 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding:
+      padding: 5px 8px;
+      font-size: 0.75rem;
+    }
+    .hidden-input { display: none; }
+    .muted { color: var(--muted); font-size: 0.72rem; }
+  </style>
+</head>
+<body>
+
+  <section id="left-col">
+    <div class="brand-header">
+      <div class="brand">
+        <img id="brand-logo" src="./logo-scudo-pro.svg" alt="Scudo Pro"
+             onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
+        <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
+      </div>
+      <span class="version-badge">V-6</span>
+    </div>
+
+    <div class="menu-bar">
+      <button class="btn btn-icon" id="btn-undo" title="Deshacer" disabled>↶</button>
+      <button class="btn btn-icon" id="btn-redo" title="Rehacer" disabled>↷</button>
+      <div class="menu-sep"></div>
+      <label class="btn btn-primary" style="cursor:pointer;">
+        Subir imagen
+        <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
+      </label>
+      <button class="btn" id="btn-add-text">+ Texto</button>
+      <div class="menu-sep"></div>
+      <div class="pill-group" style="padding:3px 8px;">
+        <span id="color-label">Pintar color: Todo</span>
+        <input type="color" id="base-color" value="#1f2429" />
+      </div>
+
+      <div class="patterns-wrap">
+        <button class="btn" id="btn-patterns-toggle">Patrones ▾</button>
+        <div class="patterns-popover" id="patterns-popover">
+          <h4 id="patterns-target-title">Patrón gráfico — Todo</h4>
+          <div class="pattern-grid">
+            <button class="pat-btn active" data-pattern="none">Sin patrón</button>
+            <button class="pat-btn" data-pattern="diagonales">1. Diagonales Speed</button>
+            <button class="pat-btn" data-pattern="hex">2. Geométrico Hex</button>
+            <button class="pat-btn" data-pattern="ondas">3. Ondas Topo</button>
+            <button class="pat-btn" data-pattern="racing">4. Franjas Racing</button>
+            <button class="pat-btn" data-pattern="aero">5. Fragmentos Aero</button>
+          </div>
+          <h4>4 Colores del patrón</h4>
+          <div class="pat-colors-grid">
+            <label class="pat-color-slot"><span>C1</span><input type="color" id="pat-c1" value="#1f2429" /></label>
+            <label class="pat-color-slot"><span>C2</span><input type="color" id="pat-c2" value="#ff6b00" /></label>
+            <label class="pat-color-slot"><span>C3</span><input type="color" id="pat-c3" value="#ffffff" /></label>
+            <label class="pat-color-slot"><span>C4</span><input type="color" id="pat-c4" value="#3b4252" /></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editor-body">
+      <aside class="zones-sidebar">
+        <div class="zones-sidebar-title">Partes</div>
+        <button class="zone-btn active" data-zone="all">Todo</button>
+        <button class="zone-btn" data-zone="frente">Frente</button>
+        <button class="zone-btn" data-zone="espalda">Espalda</button>
+        <button class="zone-btn" data-zone="bolsillo">Bolsillo</button>
+        <button class="zone-btn" data-zone="mangaDer">Manga Der</button>
+        <button class="zone-btn" data-zone="mangaIzq">Manga Izq</button>
+        <button class="zone-btn" data-zone="punoDer">Puño Der</button>
+        <button class="zone-btn" data-zone="punoIzq">Puño Izq</button>
+        <button class="zone-btn" data-zone="costadoDer">Costado Der</button>
+        <button class="zone-btn" data-zone="costadoIzq">Costado Izq</button>
+        <button class="zone-btn" data-zone="compDer">Comp. Der</button>
+        <button class="zone-btn" data-zone="compIzq">Comp. Izq</button>
+        <button class="zone-btn" data-zone="cuelloInt">Cuello Int</button>
+        <button class="zone-btn" data-zone="cuelloExt">Cuello Ext</button>
+        <button class="zone-btn" data-zone="cogotera">Cogotera</button>
+      </aside>
+
+      <div class="canvas-stage">
+        <canvas id="uv-canvas" width="2048" height="2048"></canvas>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="dock-box">
+        <h3>Elemento Seleccionado</h3>
+        <div id="transform-empty" class="muted">Haz clic en cualquier imagen o texto para escalar desde las esquinas, girar desde el punto superior o arrastrar.</div>
+        <div id="transform-controls" style="display:none;">
+          <div id="text-edit-box" style="display:none;">
+            <div class="text-edit-row">
+              <input type="text" id="layer-text-input" placeholder="Texto..." />
+              <select id="layer-text-font" title="Tipografía">
+                <option value="Anton">Anton</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Barlow Condensed">Barlow Condensed</option>
+                <option value="Roboto Condensed">Roboto Condensed</option>
+                <option value="Teko">Teko</option>
+                <option value="Rajdhani">Rajdhani</option>
+                <option value="Orbitron">Orbitron</option>
+                <option value="Russo One">Russo One</option>
+                <option value="Black Ops One">Black Ops One</option>
+                <option value="Kanit">Kanit</option>
+                <option value="Exo 2">Exo 2</option>
+                <option value="Racing Sans One">Racing Sans One</option>
+                <option value="Audiowide">Audiowide</option>
+                <option value="Archivo Black">Archivo Black</option>
+                <option value="Ruslan Display">Ruslan Display</option>
+                <option value="Bangers">Bangers</option>
+                <option value="Inter">Inter</option>
+                <option value="Playfair Display">Playfair Display</option>
+              </select>
+              <input type="color" id="layer-text-color" value="#ffffff" />
+            </div>
+          </div>
+          <div class="controls-grid">
+            <div class="row">
+              <span>Opacidad</span>
+              <input type="range" id="layer-opacity" min="0.1" max="1" step="0.05" value="1" />
+            </div>
+            <button class="btn" id="btn-layer-center">Centrar</button>
+            <button class="btn btn-danger" id="btn-layer-del">Eliminar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="right-col">
+    <div id="bg-blur-wrap">
+      <canvas id="bg-blur-layer" width="256" height="256"></canvas>
+    </div>
+    <div id="bg-scrim"></div>
+    <div id="three-container"></div>
+
+    <div class="topbar-3d">
+      <div class="pill-group"><strong>PRO JERSEY</strong></div>
+    </div>
+
+    <div class="light-panel">
+      <div class="light-row-top">
+        <span>Iluminación</span>
+        <span id="val-light">100%</span>
+      </div>
+      <input type="range" id="ctrl-light" min="0.5" max="1.8" step="0.05" value="1.0" />
+    </div>
+
+    <div id="overlay">
+      <div class="spinner" id="spinner"></div>
+      <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-6)...</div>
+    </div>
+
+    <div class="cam-bar">
+      <button class="btn" data-cam="front">Frente</button>
+      <button class="btn" data-cam="back">Espalda</button>
+      <button class="btn" data-cam="side">Costado</button>
+      <button class="btn" data-cam="reset">Centrar</button>
+      <button class="btn btn-primary" id="btn-shot">Captura 3D</button>
+    </div>
+  </section>
+
+  <script>
+    window.addEventListener('error', function (e) {
+      var st = document.getElementById('status-text');
+      var sub = document.getElementById('status-sub');
+      var sp = document.getElementById('spinner');
+      if (sp) sp.style.display = 'none';
+      if (st) st.textContent = 'Error en V-6';
+      if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
+    });
+  </script>
+
+  <script type="module">
+    import * as THREE from 'https://esm.sh/three@0.170.0';
+    import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
+    const statusSub = document.getElementById('status-sub');
+    const statusText = document.getElementById('status-text');
+    const spinner = document.getElementById('spinner');
+    const overlay = document.getElementById('overlay');
+
+    try {
+      statusSub.textContent = '1/3 Preparando editor 2D...';
+
+      const PRIMARY_URL = './PRO%20JERSEY.glb';
+      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
+      const GUIDE_URL = './gu%C3%ADa-moldes.png';
+      const MASK_URL = './mascara-zonas.png';
+      const LOGO_PECHO_URL = './logo-scudo-pecho.png';
+      const LOGO_BOLSILLO_URL = './logo-scudo-bolsillo.png';
+      const REFLECTIVOS_URL = './reflectivos-fijos.png';
+      const OUTSIDE_BG_COLOR = '#cfd4dc';
+
+      const uvCanvas = document.getElementById('uv-canvas');
+      const ctx = uvCanvas.getContext('2d');
+      const SIZE = uvCanvas.width;
+
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = SIZE;
+      texCanvas.height = SIZE;
+      const texCtx = texCanvas.getContext('2d', { willReadFrequently: true });
+      const canvasTexture = new THREE.CanvasTexture(texCanvas);
+      canvasTexture.colorSpace = THREE.SRGBColorSpace;
+      canvasTexture.flipY = false;
+
+      const tempLayerCanvas = document.createElement('canvas');
+      tempLayerCanvas.width = SIZE;
+      tempLayerCanvas.height = SIZE;
+      const tempCtx = tempLayerCanvas.getContext('2d');
+
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 256;
+      sampleCanvas.height = 256;
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+      const bgBlurCanvas = document.getElementById('bg-blur-layer');
+      const bgBlurCtx = bgBlurCanvas ? bgBlurCanvas.getContext('2d') : null;
+
+      let currentRoot = null;
+      let modelCenter = new THREE.Vector3();
+      let modelSize = new THREE.Vector3(1, 1, 1);
+
+      const ZONE_COLORS = {
+        frente:     [255, 0, 0],
+        espalda:    [0, 255, 0],
+        bolsillo:   [128, 128, 128],
+        mangaDer:   [255, 255, 0],
+        mangaIzq:   [0, 0, 255],
+        punoDer:    [255, 0, 255],
+        punoIzq:    [0, 255, 255],
+        costadoDer: [128, 255, 0],
+        costadoIzq: [128, 0, 255],
+        compDer:    [0, 128, 128],
+        compIzq:    [0, 0, 128],
+        cuelloInt:  [255, 128, 0],
+        cuelloExt:  [128, 64, 0],
+        cogotera:   [255, 0, 128]
+      };
+
+      const ZONE_KEYS = Object.keys(ZONE_COLORS);
+      const ZONE_LABELS = {
+        all: 'Todo',
+        frente: 'Frente',
+        espalda: 'Espalda',
+        bolsillo: 'Bolsillo',
+        mangaDer: 'Manga Der',
+        mangaIzq: 'Manga Izq',
+        punoDer: 'Puño Der',
+        punoIzq: 'Puño Izq',
+        costadoDer: 'Costado Der',
+        costadoIzq: 'Costado Izq',
+        compDer: 'Comp. Der',
+        compIzq: 'Comp. Izq',
+        cuelloInt: 'Cuello Int',
+        cuelloExt: 'Cuello Ext',
+        cogotera: 'Cogotera'
+      };
+
+      const zoneMasks = {};
+      let allZonesMaskCanvas = null;
+      let maskRawCtx = null;
+
+      let activeZone = 'all';
+      let baseColor = '#1f2429';
+      let zoneColors = {};
+
+      const DEFAULT_PAT_COLORS = ['#1f2429', '#ff6b00', '#ffffff', '#3b4252'];
+      let basePattern = 'none';
+      let basePatternColors = [...DEFAULT_PAT_COLORS];
+      let zonePatterns = {};
+
+      let guideImage = null;
+      let reflectivosImage = null;
+      const fixedLogos = { pecho: null, bolsillo: null };
+
+      let items = [];
+      let selectedId = null;
+
+      let interactionMode = null;
+      let interactionMoved = false;
+      let dragOffset = { x: 0, y: 0 };
+      let startDist = 1;
+      let startScale = 1;
+      let startAngle = 0;
+      let startRot = 0;
+
+      const MAX_HISTORY = 40;
+      let history = [];
+      let historyIndex = -1;
+
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRedo = document.getElementById('btn-redo');
+      const colorInput = document.getElementById('base-color');
+      const colorLabel = document.getElementById('color-label');
+      const btnPatternsToggle = document.getElementById('btn-patterns-toggle');
+      const patternsPopover = document.getElementById('patterns-popover');
+      const patternsTargetTitle = document.getElementById('patterns-target-title');
+      const patColorInputs = [
+        document.getElementById('pat-c1'),
+        document.getElementById('pat-c2'),
+        document.getElementById('pat-c3'),
+        document.getElementById('pat-c4')
+      ];
+
+      function cloneItems(arr) { return arr.map((it) => ({ ...it })); }
+      function cloneZonePatterns(obj) {
+        const out = {};
+        for (const [k, v] of Object.entries(obj)) out[k] = { type: v.type, colors: [...v.colors] };
+        return out;
+      }
+
+      function updateHistoryButtons() {
+        btnUndo.disabled = historyIndex <= 0;
+        btnRedo.disabled = historyIndex >= history.length - 1;
+      }
+
+      function pushHistory() {
+        const snapshot = {
+          baseColor,
+          zoneColors: { ...zoneColors },
+          basePattern,
+          basePatternColors: [...basePatternColors],
+          zonePatterns: cloneZonePatterns(zonePatterns),
+          items: cloneItems(items),
+          selectedId
+        };
+        if (historyIndex < history.length - 1) history = history.slice(0, historyIndex + 1);
+        history.push(snapshot);
+        if (history.length > MAX_HISTORY) history.shift();
+        else historyIndex++;
+        updateHistoryButtons();
+      }
+
+      function restoreHistory(idx) {
+        const snap = history[idx];
+        if (!snap) return;
+        historyIndex = idx;
+        baseColor = snap.baseColor;
+        zoneColors = { ...snap.zoneColors };
+        basePattern = snap.basePattern || 'none';
+        basePatternColors = snap.basePatternColors ? [...snap.basePatternColors] : [...DEFAULT_PAT_COLORS];
+        zonePatterns = snap.zonePatterns ? cloneZonePatterns(snap.zonePatterns) : {};
+        items = cloneItems(snap.items);
+        selectedId = snap.selectedId;
+        syncColorPickerUI();
+        syncPatternUI();
+        syncTransformPanel();
+        updateHistoryButtons();
+        renderUV();
+      }
+
+      btnUndo.addEventListener('click', () => { if (historyIndex > 0) restoreHistory(historyIndex - 1); });
+      btnRedo.addEventListener('click', () => { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); });
+
+      function syncColorPickerUI() {
+        const label = ZONE_LABELS[activeZone] || activeZone;
+        colorLabel.textContent = activeZone === 'all' ? 'Pintar color: Todo' : `Pintar color: ${label}`;
+        colorInput.value = activeZone === 'all' ? baseColor : (zoneColors[activeZone] || baseColor);
+      }
+
+      function getCurrentPatternConfig() {
+        if (activeZone === 'all') return { type: basePattern, colors: basePatternColors };
+        return zonePatterns[activeZone] || { type: 'none', colors: [...basePatternColors] };
+      }
+
+      function syncPatternUI() {
+        const label = ZONE_LABELS[activeZone] || activeZone;
+        patternsTargetTitle.textContent = `Patrón gráfico — ${label}`;
+        const cfg = getCurrentPatternConfig();
+        document.querySelectorAll('.pat-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.pattern === cfg.type);
+        });
+        patColorInputs.forEach((inp, i) => {
+          inp.value = cfg.colors[i] || DEFAULT_PAT_COLORS[i];
+        });
+      }
+
+      function selectZone(zoneKey) {
+        activeZone = zoneKey;
+        document.querySelectorAll('.zone-btn').forEach((btn) => {
+          const isMatch = btn.dataset.zone === zoneKey;
+          btn.classList.toggle('active', isMatch);
+          if (isMatch) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+        syncColorPickerUI();
+        syncPatternUI();
+        renderUV();
+      }
+
+      btnPatternsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        patternsPopover.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.patterns-wrap')) patternsPopover.classList.remove('open');
+      });
+
+      document.querySelectorAll('.pat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.pattern;
+          if (activeZone === 'all') {
+            basePattern = type;
+          } else if (type === 'none') {
+            delete zonePatterns[activeZone];
+          } else {
+            const prev = zonePatterns[activeZone];
+            zonePatterns[activeZone] = { type, colors: prev ? [...prev.colors] : [...basePatternColors] };
+          }
+          syncPatternUI();
+          renderUV();
+          pushHistory();
+        });
+      });
+
+      patColorInputs.forEach((inp, idx) => {
+        inp.addEventListener('input', () => {
+          if (activeZone === 'all') {
+            basePatternColors[idx] = inp.value;
+          } else {
+            if (!zonePatterns[activeZone]) zonePatterns[activeZone] = { type: 'diagonales', colors: [...basePatternColors] };
+            zonePatterns[activeZone].colors[idx] = inp.value;
+          }
+          syncPatternUI();
+          renderUV();
+        });
+        inp.addEventListener('change', () => pushHistory());
+      });
+
+      function drawPattern(targetCtx, type, colors) {
+        const [c1, c2, c3, c4] = colors;
+        targetCtx.save();
+        targetCtx.fillStyle = c1;
+        targetCtx.fillRect(0, 0, SIZE, SIZE);
+
+        if (type === 'diagonales') {
+          targetCtx.translate(SIZE / 2, SIZE / 2);
+          targetCtx.rotate(-0.48);
+          for (let x = -SIZE * 1.4; x < SIZE * 1.4; x += 180) {
+            targetCtx.fillStyle = c4; targetCtx.fillRect(x, -SIZE * 1.5, 90, SIZE * 3);
+            targetCtx.fillStyle = c2; targetCtx.fillRect(x + 90, -SIZE * 1.5, 36, SIZE * 3);
+            targetCtx.fillStyle = c3; targetCtx.fillRect(x + 126, -SIZE * 1.5, 16, SIZE * 3);
+          }
+        } else if (type === 'hex') {
+          const r = 92;
+          const dx = r * 1.5;
+          const dy = r * Math.sqrt(3);
+          for (let row = -1; row < Math.ceil(SIZE / dy) + 2; row++) {
+            for (let col = -1; col < Math.ceil(SIZE / dx) + 2; col++) {
+              const cx = col * dx;
+              const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+              const pick = Math.abs(row * 3 + col * 5) % 4;
+              targetCtx.beginPath();
+              for (let k = 0; k < 6; k++) {
+                const ang = (Math.PI / 3) * k;
+                const px = cx + r * 0.92 * Math.cos(ang);
+                const py = cy + r * 0.92 * Math.sin(ang);
+                if (k === 0) targetCtx.moveTo(px, py); else targetCtx.lineTo(px, py);
+              }
+              targetCtx.closePath();
+              targetCtx.fillStyle = pick === 0 ? c4 : (pick === 1 ? c2 : c1);
+              targetCtx.fill();
+              targetCtx.lineWidth = 6;
+              targetCtx.strokeStyle = pick === 2 ? c3 : c4;
+              targetCtx.stroke();
+            }
+          }
+        } else if (type === 'ondas') {
+          targetCtx.lineCap = 'round';
+          for (let y = -120; y < SIZE + 160; y += 72) {
+            const idx = Math.abs(Math.floor(y / 72)) % 3;
+            targetCtx.beginPath();
+            for (let x = 0; x <= SIZE; x += 24) {
+              const wy = y + Math.sin(x * 0.008 + y * 0.015) * 44 + Math.cos(x * 0.016) * 18;
+              if (x === 0) targetCtx.moveTo(x, wy); else targetCtx.lineTo(x, wy);
+            }
+            targetCtx.lineWidth = idx === 1 ? 22 : 12;
+            targetCtx.strokeStyle = idx === 0 ? c4 : (idx === 1 ? c2 : c3);
+            targetCtx.stroke();
+          }
+        } else if (type === 'racing') {
+          const bands = [
+            { y: 0.14, h: 0.04, c: c4 }, { y: 0.19, h: 0.09, c: c2 }, { y: 0.29, h: 0.025, c: c3 },
+            { y: 0.50, h: 0.06, c: c4 }, { y: 0.57, h: 0.03, c: c2 },
+            { y: 0.78, h: 0.022, c: c3 }, { y: 0.81, h: 0.07, c: c2 }
+          ];
+          for (const b of bands) { targetCtx.fillStyle = b.c; targetCtx.fillRect(0, b.y * SIZE, SIZE, b.h * SIZE); }
+        } else if (type === 'aero') {
+          const palette = [c2, c3, c4, c1];
+          let seed = 1337;
+          const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+          for (let i = 0; i < 64; i++) {
+            const px = rand() * SIZE;
+            const py = rand() * SIZE;
+            const w = 140 + rand() * 320;
+            const h = 45 + rand() * 140;
+            const ang = (rand() > 0.5 ? -0.35 : 0.35) + (rand() - 0.5) * 0.2;
+            targetCtx.save();
+            targetCtx.translate(px, py);
+            targetCtx.rotate(ang);
+            targetCtx.fillStyle = palette[i % 4];
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w / 2, -h / 2);
+            targetCtx.lineTo(w / 2, -h * 0.2);
+            targetCtx.lineTo(w * 0.35, h / 2);
+            targetCtx.lineTo(-w * 0.4, h * 0.35);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.restore();
+          }
+        }
+        targetCtx.restore();
+      }
+
+      function findNearestZone(r, g, b) {
+        let bestKey = null;
+        let bestDist = Infinity;
+        for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
+          const dist = Math.abs(r - rgb[0]) + Math.abs(g - rgb[1]) + Math.abs(b - rgb[2]);
+          if (dist < bestDist) { bestDist = dist; bestKey = key; }
+        }
+        return bestDist < 140 ? bestKey : null;
+      }
+
+      function hitTestZone(x, y) {
+        if (!maskRawCtx) return null;
+        const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
+        const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
+        for (const [key, mask] of Object.entries(zoneMasks)) {
+          const mCtx = mask.canvas.getContext('2d', { willReadFrequently: true });
+          if (mCtx.getImageData(px, py, 1, 1).data[3] > 128) return key;
+        }
+        const d = maskRawCtx.getImageData(px, py, 1, 1).data;
+        if (d[3] < 64) return null;
+        return findNearestZone(d[0], d[1], d[2]);
+      }
+
+      function getContrastColorUnderLogo(targetCtx, logoObj) {
+        if (!logoObj || !logoObj.bounds) return '#ffffff';
+        const { x, y, w, h } = logoObj.bounds;
+        try {
+          sampleCtx.clearRect(0, 0, 256, 256);
+          sampleCtx.drawImage(targetCtx.canvas, x, y, w, h, 0, 0, 32, 32);
+          const sampleData = sampleCtx.getImageData(0, 0, 32, 32).data;
+          let sumLum = 0;
+          let count = 0;
+          for (let i = 0; i < sampleData.length; i += 4) {
+            sumLum += 0.299 * sampleData[i] + 0.587 * sampleData[i + 1] + 0.114 * sampleData[i + 2];
+            count++;
+          }
+          return (count > 0 ? sumLum / count : 0) > 140 ? '#000000' : '#ffffff';
+        } catch (e) {
+          return '#ffffff';
+        }
+      }
+
+      function drawAutoContrastLogo(targetCtx, logoObj) {
+        if (!logoObj || !logoObj.img) return;
+        const tint = getContrastColorUnderLogo(targetCtx, logoObj);
+        tempCtx.clearRect(0, 0, SIZE, SIZE);
+        tempCtx.drawImage(logoObj.img, 0, 0, SIZE, SIZE);
+        tempCtx.save();
+        tempCtx.globalCompositeOperation = 'source-in';
+        tempCtx.fillStyle = tint;
+        tempCtx.fillRect(0, 0, SIZE, SIZE);
+        tempCtx.restore();
+        targetCtx.drawImage(tempLayerCanvas, 0, 0);
+      }
+
+      function getItemDims(item) {
+        if (item.type === 'image' && item.img) {
+          return {
+            w: item.img.width * item.scale,
+            h: item.img.height * item.scale
+          };
+        }
+        const fontSize = Math.round(140 * item.scale);
+        ctx.save();
+        ctx.font = `800 ${fontSize}px "${item.font || 'Anton'}", system-ui, sans-serif`;
+        const metrics = ctx.measureText(item.text || ' ');
+        ctx.restore();
+        return {
+          w: Math.max(80, metrics.width + 24),
+          h: Math.max(60, fontSize * 1.15)
+        };
+      }
+
+      function toLocal(px, py, item) {
+        const dx = px - item.x;
+        const dy = py - item.y;
+        const rad = -(item.rot * Math.PI) / 180;
+        return {
+          x: dx * Math.cos(rad) - dy * Math.sin(rad),
+          y: dx * Math.sin(rad) + dy * Math.cos(rad)
+        };
+      }
+
+      function drawSelectionBox(targetCtx, item) {
+        const { w, h } = getItemDims(item);
+        const hw = w / 2;
+        const hh = h / 2;
+        const rotOffset = 72;
+        const handleR = 18;
+        const delR = 20;
+
+        targetCtx.save();
+        targetCtx.translate(item.x, item.y);
+        targetCtx.rotate((item.rot * Math.PI) / 180);
+
+        targetCtx.strokeStyle = '#ff6b00';
+        targetCtx.lineWidth = 4;
+        targetCtx.setLineDash([12, 8]);
+        targetCtx.strokeRect(-hw, -hh, w, h);
+        targetCtx.setLineDash([]);
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -hh);
+        targetCtx.lineTo(0, -hh - rotOffset);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = '#ff6b00';
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 4;
+        targetCtx.beginPath();
+        targetCtx.arc(0, -hh - rotOffset, handleR, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        const corners = [
+          [-hw, -hh],
+          [hw, hh],
+          [-hw, hh],
+          [hw, -hh]
+        ];
+
+        for (let i = 0; i < 3; i++) {
+          const [cx, cy] = corners[i];
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.strokeStyle = '#ff6b00';
+          targetCtx.lineWidth = 4;
+          targetCtx.beginPath();
+          targetCtx.rect(cx - 14, cy - 14, 28, 28);
+          targetCtx.fill();
+          targetCtx.stroke();
+        }
+
+        const [dx, dy] = corners[3];
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 4;
+        targetCtx.beginPath();
+        targetCtx.arc(dx, dy, delR, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(dx - 8, dy - 8);
+        targetCtx.lineTo(dx + 8, dy + 8);
+        targetCtx.moveTo(dx + 8, dy - 8);
+        targetCtx.lineTo(dx - 8, dy + 8);
+        targetCtx.stroke();
+
+        targetCtx.restore();
+      }
+
+      function hitTestTransformHandles(px, py, item) {
+        const local = toLocal(px, py, item);
+        const { w, h } = getItemDims(item);
+        const hw = w / 2;
+        const hh = h / 2;
+        const hitR = 38;
+
+        if (Math.hypot(local.x - hw, local.y - (-hh)) <= hitR) return 'delete';
+        if (Math.hypot(local.x - 0, local.y - (-hh - 72)) <= hitR) return 'rotate';
+        if (
+          Math.hypot(local.x - (-hw), local.y - (-hh)) <= hitR ||
+          Math.hypot(local.x - hw, local.y - hh) <= hitR ||
+          Math.hypot(local.x - (-hw), local.y - hh) <= hitR
+        ) return 'scale';
+        if (Math.abs(local.x) <= hw + 10 && Math.abs(local.y) <= hh + 10) return 'drag';
+        return null;
+      }
+
+      function drawSingleItem(targetCtx, item) {
+        targetCtx.save();
+        targetCtx.globalAlpha = item.opacity;
+        targetCtx.translate(item.x, item.y);
+        targetCtx.rotate((item.rot * Math.PI) / 180);
+        if (item.type === 'image' && item.img) {
+          const w = item.img.width * item.scale;
+          const h = item.img.height * item.scale;
+          targetCtx.drawImage(item.img, -w / 2, -h / 2, w, h);
+        } else if (item.type === 'text') {
+          const fontSize = Math.round(140 * item.scale);
+          targetCtx.font = `800 ${fontSize}px "${item.font || 'Anton'}", system-ui, sans-serif`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillStyle = item.color || '#ffffff';
+          targetCtx.fillText(item.text, 0, 0);
+        }
+        targetCtx.restore();
+      }
+
+      function drawDesign(targetCtx, includeGuide) {
+        targetCtx.clearRect(0, 0, SIZE, SIZE);
+        targetCtx.fillStyle = includeGuide ? OUTSIDE_BG_COLOR : baseColor;
+        targetCtx.fillRect(0, 0, SIZE, SIZE);
+
+        if (allZonesMaskCanvas) {
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          if (basePattern && basePattern !== 'none') drawPattern(tempCtx, basePattern, basePatternColors);
+          else { tempCtx.fillStyle = baseColor; tempCtx.fillRect(0, 0, SIZE, SIZE); }
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(allZonesMaskCanvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const [zoneKey, color] of Object.entries(zoneColors)) {
+          const mask = zoneMasks[zoneKey];
+          if (!mask || !color) continue;
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          tempCtx.fillStyle = color;
+          tempCtx.fillRect(0, 0, SIZE, SIZE);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(mask.canvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const [zoneKey, pat] of Object.entries(zonePatterns)) {
+          const mask = zoneMasks[zoneKey];
+          if (!mask || !pat || pat.type === 'none') continue;
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          drawPattern(tempCtx, pat.type, pat.colors);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(mask.canvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const item of items) {
+          const clipCanvas = (item.zone && item.zone !== 'all' && zoneMasks[item.zone])
+            ? zoneMasks[item.zone].canvas
+            : allZonesMaskCanvas;
+          if (clipCanvas) {
+            tempCtx.clearRect(0, 0, SIZE, SIZE);
+            drawSingleItem(tempCtx, item);
+            tempCtx.save();
+            tempCtx.globalCompositeOperation = 'destination-in';
+            tempCtx.drawImage(clipCanvas, 0, 0);
+            tempCtx.restore();
+            targetCtx.drawImage(tempLayerCanvas, 0, 0);
+          } else {
+            drawSingleItem(targetCtx, item);
+          }
+        }
+
+        if (reflectivosImage) targetCtx.drawImage(reflectivosImage, 0, 0, SIZE, SIZE);
+        if (fixedLogos.pecho) drawAutoContrastLogo(targetCtx, fixedLogos.pecho);
+        if (fixedLogos.bolsillo) drawAutoContrastLogo(targetCtx, fixedLogos.bolsillo);
+
+        if (includeGuide) {
+          if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.24;
+            targetCtx.drawImage(zoneMasks[activeZone].highlight, 0, 0);
+            targetCtx.restore();
+          }
+          if (guideImage) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.55;
+            targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
+            targetCtx.restore();
+          }
+          const selItem = items.find((x) => x.id === selectedId);
+          if (selItem) drawSelectionBox(targetCtx, selItem);
+        }
+      }
+
+      function updateBlurredBackground() {
+        if (!bgBlurCtx || !bgBlurCanvas) return;
+        try {
+          bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          const fMask = zoneMasks.frente;
+          if (fMask) {
+            bgBlurCtx.drawImage(texCanvas, fMask.minX, fMask.minY, fMask.w, fMask.h, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          } else {
+            bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          }
+        } catch (e) {}
+      }
+
+      function renderUV() {
+        drawDesign(ctx, true);
+        drawDesign(texCtx, false);
+        updateBlurredBackground();
+        canvasTexture.needsUpdate = true;
+      }
+
+      function syncTransformPanel() {
+        const empty = document.getElementById('transform-empty');
+        const box = document.getElementById('transform-controls');
+        const textBox = document.getElementById('text-edit-box');
+        const item = items.find((l) => l.id === selectedId);
+        if (!item) { empty.style.display = 'block'; box.style.display = 'none'; return; }
+        empty.style.display = 'none';
+        box.style.display = 'block';
+        document.getElementById('layer-opacity').value = item.opacity;
+        if (item.type === 'text') {
+          textBox.style.display = 'block';
+          document.getElementById('layer-text-input').value = item.text;
+          document.getElementById('layer-text-font').value = item.font || 'Anton';
+          document.getElementById('layer-text-color').value = item.color;
+        } else {
+          textBox.style.display = 'none';
+        }
+      }
+
+      function loadFixedLogo(url, key) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          sampleCtx.clearRect(0, 0, 256, 256);
+          sampleCtx.drawImage(img, 0, 0, 256, 256);
+          const data = sampleCtx.getImageData(0, 0, 256, 256).data;
+          let minX = 256, minY = 256, maxX = 0, maxY = 0, found = false;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] > 40) {
+              const px = (i / 4) % 256;
+              const py = Math.floor((i / 4) / 256);
+              if (px < minX) minX = px;
+              if (px > maxX) maxX = px;
+              if (py < minY) minY = py;
+              if (py > maxY) maxY = py;
+              found = true;
+            }
+          }
+          const scale = SIZE / 256;
+          fixedLogos[key] = {
+            img,
+            bounds: found
+              ? {
+                  x: Math.floor(minX * scale),
+                  y: Math.floor(minY * scale),
+                  w: Math.max(8, Math.ceil((maxX - minX) * scale)),
+                  h: Math.max(8, Math.ceil((maxY - minY) * scale))
+                }
+              : { x: 0, y: 0, w: SIZE, h: SIZE }
+          };
+          renderUV();
+        };
+        img.src = url;
+      }
+
+      loadFixedLogo(LOGO_PECHO_URL, 'pecho');
+      loadFixedLogo(LOGO_BOLSILLO_URL, 'bolsillo');
+
+      const reflImg = new Image();
+      reflImg.crossOrigin = 'anonymous';
+      reflImg.onload = () => { reflectivosImage = reflImg; renderUV(); };
+      reflImg.src = REFLECTIVOS_URL;
+
+      const autoGuide = new Image();
+      autoGuide.crossOrigin = 'anonymous';
+      autoGuide.onload = () => { guideImage = autoGuide; renderUV(); };
+      autoGuide.src = GUIDE_URL;
+
+      const maskImg = new Image();
+      maskImg.crossOrigin = 'anonymous';
+      maskImg.onload = () => {
+        try {
+          const mCanvas = document.createElement('canvas');
+          mCanvas.width = SIZE;
+          mCanvas.height = SIZE;
+          const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
+          mCtx.drawImage(maskImg, 0, 0, SIZE, SIZE);
+          maskRawCtx = mCtx;
+          const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
+
+          const allCanvas = document.createElement('canvas');
+          allCanvas.width = SIZE;
+          allCanvas.height = SIZE;
+          const allCtx = allCanvas.getContext('2d');
+          const allImg = allCtx.createImageData(SIZE, SIZE);
+          const allOut = allImg.data;
+
+          const buffers = {};
+          const bounds = {};
+          for (const key of ZONE_KEYS) {
+            const zCanvas = document.createElement('canvas');
+            zCanvas.width = SIZE;
+            zCanvas.height = SIZE;
+            const zCtx = zCanvas.getContext('2d');
+            const outImg = zCtx.createImageData(SIZE, SIZE);
+            buffers[key] = { zCanvas, zCtx, outImg, out: outImg.data };
+            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0, maxY: 0, found: false };
+          }
+
+          for (let i = 0; i < srcData.length; i += 4) {
+            if (srcData[i + 3] < 128) continue;
+            const bestKey = findNearestZone(srcData[i], srcData[i + 1], srcData[i + 2]);
+            if (!bestKey) continue;
+            const out = buffers[bestKey].out;
+            out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
+            allOut[i] = 255; allOut[i + 1] = 255; allOut[i + 2] = 255; allOut[i + 3] = 255;
+            const px = (i / 4) % SIZE;
+            const py = Math.floor((i / 4) / SIZE);
+            const b = bounds[bestKey];
+            if (px < b.minX) b.minX = px;
+            if (px > b.maxX) b.maxX = px;
+            if (py < b.minY) b.minY = py;
+            if (py > b.maxY) b.maxY = py;
+            b.found = true;
+          }
+
+          allCtx.putImageData(allImg, 0, 0);
+          allZonesMaskCanvas = allCanvas;
+
+          for (const key of ZONE_KEYS) {
+            const b = bounds[key];
+            if (!b.found) continue;
+            const { zCanvas, zCtx, outImg } = buffers[key];
+            zCtx.putImageData(outImg, 0, 0);
+            const hlCanvas = document.createElement('canvas');
+            hlCanvas.width = SIZE;
+            hlCanvas.height = SIZE;
+            const hlCtx = hlCanvas.getContext('2d');
+            hlCtx.drawImage(zCanvas, 0, 0);
+            hlCtx.globalCompositeOperation = 'source-in';
+            hlCtx.fillStyle = '#ff6b00';
+            hlCtx.fillRect(0, 0, SIZE, SIZE);
+            zoneMasks[key] = {
+              canvas: zCanvas, highlight: hlCanvas,
+              minX: b.minX, minY: b.minY,
+              cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2,
+              w: Math.max(80, b.maxX - b.minX), h: Math.max(80, b.maxY - b.minY)
+            };
+          }
+
+          renderUV();
+        } catch (err) {
+          console.error(err);
+        }
+      };
+      maskImg.src = MASK_URL;
+
+      document.querySelectorAll('.zone-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectZone(btn.dataset.zone));
+      });
+
+      function getCanvasCoords(e) {
+        const rect = uvCanvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (uvCanvas.width / rect.width),
+          y: (e.clientY - rect.top) * (uvCanvas.height / rect.height),
+        };
+      }
+
+      uvCanvas.addEventListener('pointerdown', (e) => {
+        const pos = getCanvasCoords(e);
+        interactionMoved = false;
+
+        const currentItem = items.find((x) => x.id === selectedId);
+        if (currentItem) {
+          const hit = hitTestTransformHandles(pos.x, pos.y, currentItem);
+          if (hit === 'delete') {
+            items = items.filter((x) => x.id !== selectedId);
+            selectedId = items.length ? items[items.length - 1].id : null;
+            syncTransformPanel();
+            renderUV();
+            pushHistory();
+            return;
+          }
+          if (hit === 'scale') {
+            interactionMode = 'scale';
+            startDist = Math.max(10, Math.hypot(pos.x - currentItem.x, pos.y - currentItem.y));
+            startScale = currentItem.scale;
+            uvCanvas.setPointerCapture(e.pointerId);
+            return;
+          }
+          if (hit === 'rotate') {
+            interactionMode = 'rotate';
+            startAngle = Math.atan2(pos.y - currentItem.y, pos.x - currentItem.x);
+            startRot = currentItem.rot;
+            uvCanvas.setPointerCapture(e.pointerId);
+            return;
+          }
+          if (hit === 'drag') {
+            interactionMode = 'drag';
+            dragOffset = { x: pos.x - currentItem.x, y: pos.y - currentItem.y };
+            uvCanvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        const clickedZone = hitTestZone(pos.x, pos.y);
+        for (let i = items.length - 1; i >= 0; i--) {
+          const l = items[i];
+          if (hitTestTransformHandles(pos.x, pos.y, l) === 'drag') {
+            selectedId = l.id;
+            interactionMode = 'drag';
+            dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
+            uvCanvas.setPointerCapture(e.pointerId);
+            if (l.zone && l.zone !== 'all') selectZone(l.zone);
+            syncTransformPanel();
+            renderUV();
+            return;
+          }
+        }
+
+        selectedId = null;
+        interactionMode = null;
+        selectZone(clickedZone || 'all');
+        syncTransformPanel();
+      });
+
+      uvCanvas.addEventListener('pointermove', (e) => {
+        const pos = getCanvasCoords(e);
+        const l = items.find((x) => x.id === selectedId);
+
+        if (!interactionMode || !l) {
+          if (l) {
+            const h = hitTestTransformHandles(pos.x, pos.y, l);
+            if (h === 'scale') uvCanvas.style.cursor = 'nwse-resize';
+            else if (h === 'rotate') uvCanvas.style.cursor = 'grab';
+            else if (h === 'delete') uvCanvas.style.cursor = 'pointer';
+            else if (h === 'drag') uvCanvas.style.cursor = 'move';
+            else uvCanvas.style.cursor = 'pointer';
+          } else {
+            uvCanvas.style.cursor = 'pointer';
+          }
+          return;
+        }
+
+        if (interactionMode === 'drag') {
+          l.x = pos.x - dragOffset.x;
+          l.y = pos.y - dragOffset.y;
+          interactionMoved = true;
+          renderUV();
+        } else if (interactionMode === 'scale') {
+          const dist = Math.max(10, Math.hypot(pos.x - l.x, pos.y - l.y));
+          l.scale = Math.max(0.05, Math.min(4.0, startScale * (dist / startDist)));
+          interactionMoved = true;
+          renderUV();
+        } else if (interactionMode === 'rotate') {
+          const ang = Math.atan2(pos.y - l.y, pos.x - l.x);
+          l.rot = Math.round(startRot + ((ang - startAngle) * 180) / Math.PI);
+          interactionMoved = true;
+          renderUV();
+        }
+      });
+
+      uvCanvas.addEventListener('pointerup', () => {
+        if (interactionMode && interactionMoved) pushHistory();
+        interactionMode = null;
+      });
+
+      function getSpawnCenter(zoneKey) {
+        if (zoneKey !== 'all' && zoneMasks[zoneKey]) {
+          return { x: zoneMasks[zoneKey].cx, y: zoneMasks[zoneKey].cy, w: zoneMasks[zoneKey].w, h: zoneMasks[zoneKey].h };
+        }
+        return { x: SIZE / 2, y: SIZE / 2, w: SIZE * 0.5, h: SIZE * 0.5 };
+      }
+
+      document.getElementById('img-layer-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          const sp = getSpawnCenter(activeZone);
+          const fitScale = Math.min((sp.w * 0.85) / img.width, (sp.h * 0.85) / img.height, 1.5);
+          const item = { id: Date.now(), type: 'image', img, zone: activeZone, x: sp.x, y: sp.y, scale: fitScale, rot: 0, opacity: 1 };
+          items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
+        };
+        img.src = URL.createObjectURL(file); e.target.value = '';
+      });
+
+      document.getElementById('btn-add-text').addEventListener('click', () => {
+        const sp = getSpawnCenter(activeZone);
+        const item = { id: Date.now(), type: 'text', text: 'SCUDO PRO', font: 'Anton', color: '#ffffff', zone: activeZone, x: sp.x, y: sp.y, scale: activeZone === 'all' ? 1 : 0.65, rot: 0, opacity: 1 };
+        items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
+      });
+
+      colorInput.addEventListener('input', (e) => {
+        if (activeZone === 'all') { baseColor = e.target.value; basePattern = 'none'; }
+        else { zoneColors[activeZone] = e.target.value; delete zonePatterns[activeZone]; }
+        syncPatternUI(); renderUV();
+      });
+      colorInput.addEventListener('change', () => pushHistory());
+
+      document.getElementById('layer-opacity').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.opacity = parseFloat(e.target.value); renderUV(); } });
+      document.getElementById('layer-opacity').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-text-input').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.text = e.target.value; renderUV(); } });
+      document.getElementById('layer-text-input').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-text-font').addEventListener('change', (e) => {
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        l.font = e.target.value;
+        if (document.fonts && document.fonts.load) document.fonts.load(`800 100px "${l.font}"`).then(() => renderUV());
+        renderUV(); pushHistory();
+      });
+      document.getElementById('layer-text-color').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.color = e.target.value; renderUV(); } });
+      document.getElementById('layer-text-color').addEventListener('change', () => pushHistory());
+      document.getElementById('btn-layer-center').addEventListener('click', () => {
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        const sp = getSpawnCenter(l.zone || activeZone);
+        l.x = sp.x;
+        l.y = sp.y;
+        renderUV();
+        pushHistory();
+      });
+      document.getElementById('btn-layer-del').addEventListener('click', () => {
+        items = items.filter((x) => x.id !== selectedId);
+        selectedId = items.length ? items[items.length - 1].id : null;
+        syncTransformPanel(); renderUV(); pushHistory();
+      });
+
+      statusSub.textContent = '2/3 Creando visor 3D...';
+      const threeContainer = document.getElementById('three-container');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, threeContainer.clientWidth / threeContainer.clientHeight, 0.01, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.NoToneMapping;
+      threeContainer.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      const BASE_AMBIENT = 2.30;
+      const BASE_DIRECT = 1.65;
+      const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
+      scene.add(ambientLight);
+      const frontLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
+      frontLight.position.set(2, 4, 5); scene.add(frontLight);
+      const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
+      backLight.position.set(-2, 4, -5); scene.add(backLight);
+
+      const ctrlLight = document.getElementById('ctrl-light');
+      const valLight = document.getElementById('val-light');
+      ctrlLight.addEventListener('input', () => {
+        const mult = parseFloat(ctrlLight.value);
+        ambientLight.intensity = BASE_AMBIENT * mult;
+        frontLight.intensity = BASE_DIRECT * mult;
+        backLight.intensity = BASE_DIRECT * mult;
+        valLight.textContent = `${Math.round(mult * 100)}%`;
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('dblclick', (e) => {
+        if (!currentRoot) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObject(currentRoot, true);
+        for (const hit of hits) {
+          if (hit.uv) {
+            const zone = hitTestZone(hit.uv.x * SIZE, hit.uv.y * SIZE);
+            if (zone) { selectZone(zone); return; }
+          }
+        }
+      });
+
+      function fitCamera(view = 'front') {
+        const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
+        const dist = maxDim * 1.75;
+        controls.target.copy(modelCenter);
+        if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
+        else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
+        else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
+        camera.lookAt(modelCenter);
+        controls.update();
+      }
+
+      const loader = new GLTFLoader();
+      function onModelLoaded(gltf) {
+        if (currentRoot) scene.remove(currentRoot);
+        currentRoot = gltf.scene;
+        scene.add(currentRoot);
+        const box = new THREE.Box3().setFromObject(currentRoot);
+        box.getSize(modelSize); box.getCenter(modelCenter);
+        currentRoot.position.sub(modelCenter);
+        modelCenter.set(0, 0, 0);
+        fitCamera('front');
+
+        currentRoot.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          obj.material = obj.material.clone();
+          const name = (obj.name || obj.parent?.name || '').toUpperCase();
+          if (name.includes('TELA')) {
+            obj.material.map = canvasTexture; obj.material.color.set(0xffffff);
+            obj.material.roughness = 0.60; obj.material.metalness = 0.0;
+            obj.material.needsUpdate = true;
+          } else if (name.includes('COSTURA')) {
+            obj.material.color.set('#000000'); obj.material.transparent = true;
+            obj.material.opacity = 0.14; obj.material.roughness = 0.75;
+            obj.material.depthWrite = false; obj.material.needsUpdate = true;
+          } else {
+            obj.material.roughness = 0.45;
+          }
+        });
+        renderUV();
+        overlay.classList.add('hidden');
+      }
+
+      function loadFromUrl(url, isFallback = false) {
+        statusSub.textContent = '3/3 Descargando PRO JERSEY.glb...';
+        loader.load(
+          url,
+          onModelLoaded,
+          (xhr) => {
+            if (xhr && xhr.total) {
+              const pct = Math.round((xhr.loaded / xhr.total) * 100);
+              statusSub.textContent = `3/3 Descargando PRO JERSEY.glb... ${pct}%`;
+            }
+          },
+          (err) => {
+            if (!isFallback) loadFromUrl(FALLBACK_URL, true);
+            else {
+              spinner.style.display = 'none';
+              statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
+              statusSub.textContent = err?.message || 'Verifica que PRO JERSEY.glb esté en el repositorio.';
+            }
+          }
+        );
+      }
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => { btn.addEventListener('click', () => fitCamera(btn.dataset.cam)); });
+      document.getElementById('btn-shot').addEventListener('click', () => {
+        renderer.render(scene, camera);
+        const a = document.createElement('a'); a.download = 'scudo-pro-3d.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click();
+      });
+      window.addEventListener('resize', () => {
+        camera.aspect = threeContainer.clientWidth / threeContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      syncColorPickerUI();
+      syncPatternUI();
+      pushHistory();
+      renderUV();
+      animate();
+      loadFromUrl(PRIMARY_URL);
+    } catch (err) {
+      spinner.style.display = 'none';
+      statusText.textContent = 'Error al iniciar V-6';
+      statusSub.textContent = err?.message || String(err);
+    }
+  </script>
+</body>
+</html>
