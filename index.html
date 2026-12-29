@@ -163,32 +163,39 @@
       background-color: #1a1d24;
       overflow: hidden;
     }
+    #bg-blur-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
     #bg-blur-layer {
       position: absolute;
       inset: -12%;
       width: 124%;
       height: 124%;
-      object-fit: cover;
       transform: scale(1.55);
       filter: blur(52px) saturate(1.3);
-      opacity: 0.82;
+      opacity: 0.85;
       pointer-events: none;
-      z-index: 0;
-      transition: opacity 0.25s ease;
     }
     #bg-scrim {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.16) 0%, rgba(15, 17, 19, 0.48) 100%);
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.14) 0%, rgba(15, 17, 19, 0.50) 100%);
       pointer-events: none;
       z-index: 1;
     }
-    #right-col > canvas:not(#bg-blur-layer) {
-      position: relative;
+    #three-container {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+    #three-container canvas {
       display: block;
       width: 100%;
       height: 100%;
-      z-index: 2;
     }
 
     .topbar-3d {
@@ -418,9 +425,12 @@
 
   <!-- COLUMNA DERECHA: MODELADO 3D -->
   <section id="right-col">
-    <!-- Fondo dinámico: copia del diseño en zoom + desenfoque moderno -->
-    <canvas id="bg-blur-layer" width="256" height="256"></canvas>
+    <!-- Fondo dinámico desenfocado aislado -->
+    <div id="bg-blur-wrap">
+      <canvas id="bg-blur-layer" width="256" height="256"></canvas>
+    </div>
     <div id="bg-scrim"></div>
+    <div id="three-container"></div>
 
     <div class="topbar-3d">
       <div class="pill-group">
@@ -472,7 +482,7 @@
 
     // Fondo dinámico desenfocado
     const bgBlurCanvas = document.getElementById('bg-blur-layer');
-    const bgBlurCtx = bgBlurCanvas.getContext('2d');
+    const bgBlurCtx = bgBlurCanvas ? bgBlurCanvas.getContext('2d') : null;
 
     // Colores RGB exactos de mascara-zonas.png (14 piezas)
     const ZONE_COLORS = {
@@ -498,54 +508,59 @@
     const maskImg = new Image();
     maskImg.crossOrigin = 'anonymous';
     maskImg.onload = () => {
-      const mCanvas = document.createElement('canvas');
-      mCanvas.width = SIZE;
-      mCanvas.height = SIZE;
-      const mCtx = mCanvas.getContext('2d');
-      mCtx.drawImage(maskImg, 0, 0, SIZE, SIZE);
-      const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
+      try {
+        const mCanvas = document.createElement('canvas');
+        mCanvas.width = SIZE;
+        mCanvas.height = SIZE;
+        const mCtx = mCanvas.getContext('2d');
+        mCtx.drawImage(maskImg, 0, 0, SIZE, SIZE);
+        const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
 
-      let count = 0;
-      for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
-        const zCanvas = document.createElement('canvas');
-        zCanvas.width = SIZE;
-        zCanvas.height = SIZE;
-        const zCtx = zCanvas.getContext('2d');
-        const outImg = zCtx.createImageData(SIZE, SIZE);
-        const out = outImg.data;
+        let count = 0;
+        for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
+          const zCanvas = document.createElement('canvas');
+          zCanvas.width = SIZE;
+          zCanvas.height = SIZE;
+          const zCtx = zCanvas.getContext('2d');
+          const outImg = zCtx.createImageData(SIZE, SIZE);
+          const out = outImg.data;
 
-        let minX = SIZE, minY = SIZE, maxX = 0, maxY = 0, found = false;
-        for (let i = 0; i < srcData.length; i += 4) {
-          if (srcData[i + 3] < 128) continue;
-          const dr = Math.abs(srcData[i] - rgb[0]);
-          const dg = Math.abs(srcData[i + 1] - rgb[1]);
-          const db = Math.abs(srcData[i + 2] - rgb[2]);
-          if (dr + dg + db < 45) {
-            out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
-            const px = (i / 4) % SIZE;
-            const py = Math.floor((i / 4) / SIZE);
-            if (px < minX) minX = px;
-            if (px > maxX) maxX = px;
-            if (py < minY) minY = py;
-            if (py > maxY) maxY = py;
-            found = true;
+          let minX = SIZE, minY = SIZE, maxX = 0, maxY = 0, found = false;
+          for (let i = 0; i < srcData.length; i += 4) {
+            if (srcData[i + 3] < 128) continue;
+            const dr = Math.abs(srcData[i] - rgb[0]);
+            const dg = Math.abs(srcData[i + 1] - rgb[1]);
+            const db = Math.abs(srcData[i + 2] - rgb[2]);
+            if (dr + dg + db < 45) {
+              out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
+              const px = (i / 4) % SIZE;
+              const py = Math.floor((i / 4) / SIZE);
+              if (px < minX) minX = px;
+              if (px > maxX) maxX = px;
+              if (py < minY) minY = py;
+              if (py > maxY) maxY = py;
+              found = true;
+            }
+          }
+          if (found) {
+            zCtx.putImageData(outImg, 0, 0);
+            zoneMasks[key] = {
+              canvas: zCanvas,
+              cx: (minX + maxX) / 2,
+              cy: (minY + maxY) / 2,
+              w: Math.max(80, maxX - minX),
+              h: Math.max(80, maxY - minY)
+            };
+            count++;
           }
         }
-        if (found) {
-          zCtx.putImageData(outImg, 0, 0);
-          zoneMasks[key] = {
-            canvas: zCanvas,
-            cx: (minX + maxX) / 2,
-            cy: (minY + maxY) / 2,
-            w: Math.max(80, maxX - minX),
-            h: Math.max(80, maxY - minY)
-          };
-          count++;
-        }
+        maskStatus.textContent = count > 0 ? `${count} / 14 zonas activas` : 'Sin zonas detectadas';
+        maskStatus.style.color = count > 0 ? '#ff9c54' : '#ef4444';
+        renderUV();
+      } catch (err) {
+        maskStatus.textContent = 'Error leyendo máscara';
+        console.error(err);
       }
-      maskStatus.textContent = count > 0 ? `${count} / 14 zonas activas` : 'Sin zonas detectadas';
-      maskStatus.style.color = count > 0 ? '#ff9c54' : '#ef4444';
-      renderUV();
     };
     maskImg.onerror = () => {
       maskStatus.textContent = 'No se encontró mascara-zonas.png';
@@ -639,8 +654,13 @@
     }
 
     function updateBlurredBackground() {
-      bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-      bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+      if (!bgBlurCtx || !bgBlurCanvas) return;
+      try {
+        bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+        bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+      } catch (e) {
+        // Silencioso para no bloquear nunca el render 3D
+      }
     }
 
     function renderUV() {
@@ -803,26 +823,26 @@
       renderUV();
     });
 
-    // ===== 2. MODELADO 3D — CONTROL ÚNICO DE ILUMINACIÓN GENERAL =====
-    const viewport = document.getElementById('right-col');
+    // ===== 2. MODELADO 3D — CONTENEDOR AISLADO =====
+    const threeContainer = document.getElementById('three-container');
     const overlay = document.getElementById('overlay');
     const spinner = document.getElementById('spinner');
     const statusText = document.getElementById('status-text');
     const statusSub = document.getElementById('status-sub');
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, viewport.clientWidth / viewport.clientHeight, 0.01, 100);
+    const camera = new THREE.PerspectiveCamera(38, threeContainer.clientWidth / threeContainer.clientHeight, 0.01, 100);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
-    viewport.appendChild(renderer.domElement);
+    threeContainer.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
 
-    // Nuevos valores base calibrados (lo que antes era 220% ahora es tu 100%)
+    // Valores base calibrados (tu antiguo 220% ahora es el nuevo 100%)
     const BASE_AMBIENT = 2.30;
     const BASE_DIRECT = 1.65;
 
@@ -833,4 +853,116 @@
     frontLight.position.set(2, 4, 5);
     scene.add(frontLight);
 
-    const backLight =
+    const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
+    backLight.position.set(-2, 4, -5);
+    scene.add(backLight);
+
+    const ctrlLight = document.getElementById('ctrl-light');
+    const valLight = document.getElementById('val-light');
+
+    function applyGlobalLight() {
+      const mult = parseFloat(ctrlLight.value);
+      ambientLight.intensity = BASE_AMBIENT * mult;
+      frontLight.intensity = BASE_DIRECT * mult;
+      backLight.intensity = BASE_DIRECT * mult;
+      valLight.textContent = `${Math.round(mult * 100)}%`;
+    }
+
+    ctrlLight.addEventListener('input', applyGlobalLight);
+
+    let currentRoot = null;
+    let modelCenter = new THREE.Vector3();
+    let modelSize = new THREE.Vector3(1, 1, 1);
+
+    function fitCamera(view = 'front') {
+      const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
+      const dist = maxDim * 1.75;
+      controls.target.copy(modelCenter);
+      if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
+      else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
+      else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
+      camera.lookAt(modelCenter);
+      controls.update();
+    }
+
+    const loader = new GLTFLoader();
+
+    function onModelLoaded(gltf) {
+      if (currentRoot) scene.remove(currentRoot);
+      currentRoot = gltf.scene;
+      scene.add(currentRoot);
+
+      const box = new THREE.Box3().setFromObject(currentRoot);
+      box.getSize(modelSize);
+      box.getCenter(modelCenter);
+      currentRoot.position.sub(modelCenter);
+      modelCenter.set(0, 0, 0);
+      fitCamera('front');
+
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.material = obj.material.clone();
+        const name = (obj.name || obj.parent?.name || '').toUpperCase();
+        if (name.includes('TELA')) {
+          obj.material.map = canvasTexture;
+          obj.material.color.set(0xffffff);
+          obj.material.roughness = 0.60;
+          obj.material.metalness = 0.0;
+          obj.material.needsUpdate = true;
+        } else if (name.includes('COSTURA')) {
+          obj.material.color.set('#000000');
+          obj.material.transparent = true;
+          obj.material.opacity = 0.14;
+          obj.material.roughness = 0.75;
+          obj.material.depthWrite = false;
+          obj.material.needsUpdate = true;
+        } else {
+          obj.material.roughness = 0.45;
+        }
+      });
+
+      renderUV();
+      overlay.classList.add('hidden');
+    }
+
+    function loadFromUrl(url, isFallback = false) {
+      loader.load(url, onModelLoaded, undefined, () => {
+        if (!isFallback) loadFromUrl(FALLBACK_URL, true);
+        else {
+          spinner.style.display = 'none';
+          statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
+          statusSub.textContent = 'Verifica que PRO JERSEY.glb esté en el repositorio.';
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => fitCamera(btn.dataset.cam));
+    });
+
+    document.getElementById('btn-shot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.download = 'scudo-pro-3d.png';
+      a.href = renderer.domElement.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = threeContainer.clientWidth / threeContainer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderUV();
+    animate();
+    loadFromUrl(PRIMARY_URL);
+  </script>
+</body>
+</html>
