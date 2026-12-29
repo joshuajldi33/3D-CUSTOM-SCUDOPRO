@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scudo Pro Studio 3D — Moldes | Modelado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
   <script type="importmap">
     {
       "imports": {
@@ -45,15 +48,15 @@
       height: 100vh;
       overflow: hidden;
     }
-    .toolbar {
+
+    /* CABECERA LIMPIA CON LOGO */
+    .brand-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: #111316;
+      justify-content: flex-start;
+      padding: 10px 16px;
+      background: #0d0f12;
       border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
     }
     .brand {
       display: flex;
@@ -64,34 +67,68 @@
       letter-spacing: 0.03em;
       white-space: nowrap;
     }
-    .brand img { height: 46px; width: auto; display: block; }
+    .brand img { height: 40px; width: auto; display: block; }
     .brand .fallback-text span { color: var(--accent); }
-    .tools-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-    .zones-bar {
+    /* BARRA DE MENÚ TIPO SOFTWARE */
+    .menu-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 7px 14px;
       background: #14171c;
       border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-      font-size: 0.74rem;
+      flex-wrap: wrap;
     }
-    .zones-bar::-webkit-scrollbar { height: 5px; }
-    .zones-bar::-webkit-scrollbar-thumb { background: #2c313a; border-radius: 4px; }
+    .menu-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* CUERPO DEL EDITOR: BARRA LATERAL IZQUIERDA + LIENZO */
+    .editor-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* PANEL LATERAL IZQUIERDO DE PARTES */
+    .zones-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 8px;
+      background: #12151a;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .zones-sidebar::-webkit-scrollbar { width: 5px; }
+    .zones-sidebar::-webkit-scrollbar-thumb { background: #2c313a; border-radius: 4px; }
+    .zones-sidebar-title {
+      font-size: 0.63rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      padding: 0 6px 4px;
+    }
     .zone-btn {
-      background: #20242c;
+      width: 100%;
+      text-align: left;
+      background: #1c2027;
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
+      padding: 6px 9px;
+      border-radius: 6px;
       cursor: pointer;
       font-size: 0.72rem;
       white-space: nowrap;
       transition: 0.15s;
     }
-    .zone-btn:hover { color: var(--text); border-color: #4b5563; }
+    .zone-btn:hover { color: var(--text); border-color: #4b5563; background: #232832; }
     .zone-btn.active {
       background: rgba(255, 107, 0, 0.2);
       color: #ff9c54;
@@ -100,11 +137,10 @@
     }
 
     .canvas-stage {
-      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
       overflow: hidden;
       background-color: #181a1f;
       background-image: linear-gradient(45deg, #20232a 25%, transparent 25%),
@@ -118,7 +154,7 @@
       max-width: 100%;
       max-height: 100%;
       aspect-ratio: 1 / 1;
-      background: var(--graphite);
+      background: #cfd4dc;
       border: 1px solid var(--border);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
       cursor: pointer;
@@ -298,10 +334,17 @@
       gap: 10px;
       align-items: center;
     }
+    .text-edit-row {
+      display: grid;
+      grid-template-columns: 1fr 170px auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
     .row { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; }
     input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 60px; cursor: pointer; }
     input[type="color"] { width: 26px; height: 22px; border: none; background: none; cursor: pointer; }
-    input[type="text"] {
+    input[type="text"], select {
       width: 100%;
       background: #111316;
       color: var(--text);
@@ -310,6 +353,7 @@
       padding: 5px 8px;
       font-size: 0.75rem;
     }
+    select { cursor: pointer; }
     .hidden-input { display: none; }
     .muted { color: var(--muted); font-size: 0.72rem; }
   </style>
@@ -318,47 +362,56 @@
 
   <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D -->
   <section id="left-col">
-    <div class="toolbar">
+    <!-- CABECERA LIMPIA SOLO CON EL LOGO -->
+    <div class="brand-header">
       <div class="brand">
         <img id="brand-logo" src="./logo-scudo-pro.svg" alt="Scudo Pro"
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <div class="tools-row">
-        <button class="btn btn-icon" id="btn-undo" title="Deshacer" disabled>↶</button>
-        <button class="btn btn-icon" id="btn-redo" title="Rehacer" disabled>↷</button>
-        <label class="btn btn-primary" style="cursor:pointer;">
-          + Logo / Arte
-          <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
-        </label>
-        <button class="btn" id="btn-add-text">+ Texto</button>
-        <div class="pill-group" style="padding:3px 8px;" title="Cambia el color global en 'Todo' o solo el panel seleccionado">
-          <span id="color-label">Tela: Todo</span>
-          <input type="color" id="base-color" value="#1f2429" />
-        </div>
+    </div>
+
+    <!-- BARRA DE MENÚ TIPO SOFTWARE -->
+    <div class="menu-bar">
+      <button class="btn btn-icon" id="btn-undo" title="Deshacer" disabled>↶</button>
+      <button class="btn btn-icon" id="btn-redo" title="Rehacer" disabled>↷</button>
+      <div class="menu-sep"></div>
+      <label class="btn btn-primary" style="cursor:pointer;">
+        Subir imagen
+        <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
+      </label>
+      <button class="btn" id="btn-add-text">+ Texto</button>
+      <div class="menu-sep"></div>
+      <div class="pill-group" style="padding:3px 8px;" title="Cambia el color solo de los moldes en 'Todo' o solo el panel seleccionado">
+        <span id="color-label">Tela: Todo</span>
+        <input type="color" id="base-color" value="#1f2429" />
       </div>
     </div>
 
-    <div class="zones-bar">
-      <button class="zone-btn active" data-zone="all">Todo</button>
-      <button class="zone-btn" data-zone="frente">Frente</button>
-      <button class="zone-btn" data-zone="espalda">Espalda</button>
-      <button class="zone-btn" data-zone="bolsillo">Bolsillo</button>
-      <button class="zone-btn" data-zone="mangaDer">Manga Der</button>
-      <button class="zone-btn" data-zone="mangaIzq">Manga Izq</button>
-      <button class="zone-btn" data-zone="punoDer">Puño Der</button>
-      <button class="zone-btn" data-zone="punoIzq">Puño Izq</button>
-      <button class="zone-btn" data-zone="costadoDer">Costado Der</button>
-      <button class="zone-btn" data-zone="costadoIzq">Costado Izq</button>
-      <button class="zone-btn" data-zone="compDer">Comp. Der</button>
-      <button class="zone-btn" data-zone="compIzq">Comp. Izq</button>
-      <button class="zone-btn" data-zone="cuelloInt">Cuello Int</button>
-      <button class="zone-btn" data-zone="cuelloExt">Cuello Ext</button>
-      <button class="zone-btn" data-zone="cogotera">Cogotera</button>
-    </div>
+    <!-- CUERPO DEL EDITOR: PARTES A LA IZQUIERDA + LIENZO -->
+    <div class="editor-body">
+      <aside class="zones-sidebar">
+        <div class="zones-sidebar-title">Partes</div>
+        <button class="zone-btn active" data-zone="all">Todo</button>
+        <button class="zone-btn" data-zone="frente">Frente</button>
+        <button class="zone-btn" data-zone="espalda">Espalda</button>
+        <button class="zone-btn" data-zone="bolsillo">Bolsillo</button>
+        <button class="zone-btn" data-zone="mangaDer">Manga Der</button>
+        <button class="zone-btn" data-zone="mangaIzq">Manga Izq</button>
+        <button class="zone-btn" data-zone="punoDer">Puño Der</button>
+        <button class="zone-btn" data-zone="punoIzq">Puño Izq</button>
+        <button class="zone-btn" data-zone="costadoDer">Costado Der</button>
+        <button class="zone-btn" data-zone="costadoIzq">Costado Izq</button>
+        <button class="zone-btn" data-zone="compDer">Comp. Der</button>
+        <button class="zone-btn" data-zone="compIzq">Comp. Izq</button>
+        <button class="zone-btn" data-zone="cuelloInt">Cuello Int</button>
+        <button class="zone-btn" data-zone="cuelloExt">Cuello Ext</button>
+        <button class="zone-btn" data-zone="cogotera">Cogotera</button>
+      </aside>
 
-    <div class="canvas-stage">
-      <canvas id="uv-canvas" width="2048" height="2048"></canvas>
+      <div class="canvas-stage">
+        <canvas id="uv-canvas" width="2048" height="2048"></canvas>
+      </div>
     </div>
 
     <div class="bottom-dock">
@@ -366,9 +419,31 @@
         <h3>Elemento Seleccionado</h3>
         <div id="transform-empty" class="muted">Haz clic en cualquier pieza del molde (o doble clic en el 3D) para seleccionarla y resaltarla.</div>
         <div id="transform-controls" style="display:none;">
-          <div id="text-edit-box" style="display:none; margin-bottom:8px;">
-            <div class="row">
+          <div id="text-edit-box" style="display:none;">
+            <div class="text-edit-row">
               <input type="text" id="layer-text-input" placeholder="Texto..." />
+              <select id="layer-text-font" title="Tipografía">
+                <option value="Anton">Anton</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Barlow Condensed">Barlow Condensed</option>
+                <option value="Roboto Condensed">Roboto Condensed</option>
+                <option value="Teko">Teko</option>
+                <option value="Rajdhani">Rajdhani</option>
+                <option value="Orbitron">Orbitron</option>
+                <option value="Russo One">Russo One</option>
+                <option value="Black Ops One">Black Ops One</option>
+                <option value="Kanit">Kanit</option>
+                <option value="Exo 2">Exo 2</option>
+                <option value="Racing Sans One">Racing Sans One</option>
+                <option value="Audiowide">Audiowide</option>
+                <option value="Archivo Black">Archivo Black</option>
+                <option value="Ruslan Display">Ruslan Display</option>
+                <option value="Bangers">Bangers</option>
+                <option value="Inter">Inter</option>
+                <option value="Playfair Display">Playfair Display</option>
+              </select>
               <input type="color" id="layer-text-color" value="#ffffff" />
             </div>
           </div>
@@ -445,6 +520,7 @@
       const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
       const GUIDE_URL = './guia-moldes.png';
       const MASK_URL = './mascara-zonas.png';
+      const OUTSIDE_BG_COLOR = '#cfd4dc'; // Gris claro para el área fuera de los moldes
 
       let currentRoot = null;
       let modelCenter = new THREE.Vector3();
@@ -496,6 +572,7 @@
       };
 
       const zoneMasks = {};
+      let allZonesMaskCanvas = null; // Silueta combinada de los 14 moldes
       let maskRawCtx = null;
       const maskStatus = document.getElementById('mask-status');
 
@@ -569,7 +646,7 @@
         document.querySelectorAll('.zone-btn').forEach((btn) => {
           const isMatch = btn.dataset.zone === zoneKey;
           btn.classList.toggle('active', isMatch);
-          if (isMatch) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          if (isMatch) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
         syncColorPickerUI();
         renderUV();
@@ -593,13 +670,11 @@
         const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
         const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
 
-        // 1. Primero busca directamente en las máscaras ya construidas (100% exacto)
         for (const [key, mask] of Object.entries(zoneMasks)) {
           const mCtx = mask.canvas.getContext('2d', { willReadFrequently: true });
           if (mCtx.getImageData(px, py, 1, 1).data[3] > 128) return key;
         }
 
-        // 2. Respaldo por color más cercano con tolerancia amplia (140)
         const d = maskRawCtx.getImageData(px, py, 1, 1).data;
         if (d[3] < 64) return null;
         return findNearestZone(d[0], d[1], d[2]);
@@ -617,7 +692,14 @@
           maskRawCtx = mCtx;
           const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
 
-          // Prepara un buffer para cada una de las 14 zonas
+          // Máscara combinada de TODOS los moldes
+          const allCanvas = document.createElement('canvas');
+          allCanvas.width = SIZE;
+          allCanvas.height = SIZE;
+          const allCtx = allCanvas.getContext('2d');
+          const allImg = allCtx.createImageData(SIZE, SIZE);
+          const allOut = allImg.data;
+
           const buffers = {};
           const bounds = {};
           for (const key of ZONE_KEYS) {
@@ -630,7 +712,6 @@
             bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0, maxY: 0, found: false };
           }
 
-          // Una sola pasada por píxel asignando cada uno a su zona más cercana
           for (let i = 0; i < srcData.length; i += 4) {
             if (srcData[i + 3] < 128) continue;
             const bestKey = findNearestZone(srcData[i], srcData[i + 1], srcData[i + 2]);
@@ -638,6 +719,7 @@
 
             const out = buffers[bestKey].out;
             out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
+            allOut[i] = 255; allOut[i + 1] = 255; allOut[i + 2] = 255; allOut[i + 3] = 255;
 
             const px = (i / 4) % SIZE;
             const py = Math.floor((i / 4) / SIZE);
@@ -648,6 +730,9 @@
             if (py > b.maxY) b.maxY = py;
             b.found = true;
           }
+
+          allCtx.putImageData(allImg, 0, 0);
+          allZonesMaskCanvas = allCanvas;
 
           let count = 0;
           for (const key of ZONE_KEYS) {
@@ -716,7 +801,8 @@
           targetCtx.drawImage(item.img, -w / 2, -h / 2, w, h);
         } else if (item.type === 'text') {
           const fontSize = Math.round(140 * item.scale);
-          targetCtx.font = `800 ${fontSize}px system-ui, sans-serif`;
+          const fontName = item.font || 'Anton';
+          targetCtx.font = `800 ${fontSize}px "${fontName}", system-ui, sans-serif`;
           targetCtx.textAlign = 'center';
           targetCtx.textBaseline = 'middle';
           targetCtx.fillStyle = item.color || '#ffffff';
@@ -727,9 +813,27 @@
 
       function drawDesign(targetCtx, includeGuide) {
         targetCtx.clearRect(0, 0, SIZE, SIZE);
-        targetCtx.fillStyle = baseColor;
+
+        // 1. Fondo gris claro para todo el cuadrado (mantiene definida la silueta de los moldes)
+        targetCtx.fillStyle = includeGuide ? OUTSIDE_BG_COLOR : baseColor;
         targetCtx.fillRect(0, 0, SIZE, SIZE);
 
+        // 2. En 'Tela: Todo', pintar SOLO dentro de los moldes
+        if (allZonesMaskCanvas) {
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          tempCtx.fillStyle = baseColor;
+          tempCtx.fillRect(0, 0, SIZE, SIZE);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(allZonesMaskCanvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        } else if (includeGuide) {
+          targetCtx.fillStyle = baseColor;
+          targetCtx.fillRect(0, 0, SIZE, SIZE);
+        }
+
+        // 3. Color independiente por panel
         for (const [zoneKey, color] of Object.entries(zoneColors)) {
           const mask = zoneMasks[zoneKey];
           if (!mask || !color) continue;
@@ -743,14 +847,18 @@
           targetCtx.drawImage(tempLayerCanvas, 0, 0);
         }
 
+        // 4. Imágenes y textos recortados estrictamente dentro de su molde (o silueta de todos si es 'all')
         for (const item of items) {
-          const mask = item.zone !== 'all' ? zoneMasks[item.zone] : null;
-          if (mask) {
+          const clipCanvas = (item.zone && item.zone !== 'all' && zoneMasks[item.zone])
+            ? zoneMasks[item.zone].canvas
+            : allZonesMaskCanvas;
+
+          if (clipCanvas) {
             tempCtx.clearRect(0, 0, SIZE, SIZE);
             drawSingleItem(tempCtx, item);
             tempCtx.save();
             tempCtx.globalCompositeOperation = 'destination-in';
-            tempCtx.drawImage(mask.canvas, 0, 0);
+            tempCtx.drawImage(clipCanvas, 0, 0);
             tempCtx.restore();
             targetCtx.drawImage(tempLayerCanvas, 0, 0);
           } else {
@@ -758,6 +866,7 @@
           }
         }
 
+        // 5. Resaltado naranja y guía de líneas en el editor 2D
         if (includeGuide) {
           if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
             targetCtx.save();
@@ -803,6 +912,7 @@
         if (item.type === 'text') {
           textBox.style.display = 'block';
           document.getElementById('layer-text-input').value = item.text;
+          document.getElementById('layer-text-font').value = item.font || 'Anton';
           document.getElementById('layer-text-color').value = item.color;
         } else {
           textBox.style.display = 'none';
@@ -825,10 +935,8 @@
         const pos = getCanvasCoords(e);
         dragMoved = false;
 
-        // 1. Detectamos exactamente qué pieza del molde tocaste
         const clickedZone = hitTestZone(pos.x, pos.y);
 
-        // 2. Si tocaste una pieza del molde, SOLO dejamos agarrar logos/textos que pertenezcan a ESA pieza
         if (clickedZone) {
           for (let i = items.length - 1; i >= 0; i--) {
             const l = items[i];
@@ -849,14 +957,12 @@
             }
           }
 
-          // Si no tocaste ningún logo de esa pieza, seleccionamos y resaltamos la pieza limpia
           selectedId = null;
           selectZone(clickedZone);
           syncTransformPanel();
           return;
         }
 
-        // 3. Si tocaste fuera de los moldes, revisamos si hay un logo en 'all'
         for (let i = items.length - 1; i >= 0; i--) {
           const l = items[i];
           if (l.zone !== 'all') continue;
@@ -921,7 +1027,19 @@
 
       document.getElementById('btn-add-text').addEventListener('click', () => {
         const sp = getSpawnCenter(activeZone);
-        const item = { id: Date.now(), type: 'text', text: 'SCUDO PRO', color: '#ffffff', zone: activeZone, x: sp.x, y: sp.y, scale: activeZone === 'all' ? 1 : 0.65, rot: 0, opacity: 1 };
+        const item = {
+          id: Date.now(),
+          type: 'text',
+          text: 'SCUDO PRO',
+          font: 'Anton',
+          color: '#ffffff',
+          zone: activeZone,
+          x: sp.x,
+          y: sp.y,
+          scale: activeZone === 'all' ? 1 : 0.65,
+          rot: 0,
+          opacity: 1
+        };
         items.push(item);
         selectedId = item.id;
         syncTransformPanel();
@@ -956,6 +1074,16 @@
         if (l) { l.text = e.target.value; renderUV(); }
       });
       document.getElementById('layer-text-input').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-text-font').addEventListener('change', (e) => {
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        l.font = e.target.value;
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load(`800 100px "${l.font}"`).then(() => renderUV());
+        }
+        renderUV();
+        pushHistory();
+      });
       document.getElementById('layer-text-color').addEventListener('input', (e) => {
         const l = items.find((x) => x.id === selectedId);
         if (l) { l.color = e.target.value; renderUV(); }
