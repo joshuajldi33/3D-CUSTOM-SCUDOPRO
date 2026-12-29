@@ -475,6 +475,8 @@
         cogotera:   [255, 0, 128]
       };
 
+      const ZONE_KEYS = Object.keys(ZONE_COLORS);
+
       const ZONE_LABELS = {
         all: 'Todo',
         frente: 'Frente',
@@ -573,22 +575,34 @@
         renderUV();
       }
 
-      function hitTestZone(x, y) {
-        if (!maskRawCtx) return null;
-        const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
-        const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
-        const d = maskRawCtx.getImageData(px, py, 1, 1).data;
-        if (d[3] < 128) return null;
+      function findNearestZone(r, g, b) {
         let bestKey = null;
-        let bestDist = 45;
+        let bestDist = Infinity;
         for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
-          const dist = Math.abs(d[0] - rgb[0]) + Math.abs(d[1] - rgb[1]) + Math.abs(d[2] - rgb[2]);
+          const dist = Math.abs(r - rgb[0]) + Math.abs(g - rgb[1]) + Math.abs(b - rgb[2]);
           if (dist < bestDist) {
             bestDist = dist;
             bestKey = key;
           }
         }
-        return bestKey;
+        return bestDist < 140 ? bestKey : null;
+      }
+
+      function hitTestZone(x, y) {
+        if (!maskRawCtx) return null;
+        const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
+        const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
+
+        // 1. Primero busca directamente en las máscaras ya construidas (100% exacto)
+        for (const [key, mask] of Object.entries(zoneMasks)) {
+          const mCtx = mask.canvas.getContext('2d', { willReadFrequently: true });
+          if (mCtx.getImageData(px, py, 1, 1).data[3] > 128) return key;
+        }
+
+        // 2. Respaldo por color más cercano con tolerancia amplia (140)
+        const d = maskRawCtx.getImageData(px, py, 1, 1).data;
+        if (d[3] < 64) return null;
+        return findNearestZone(d[0], d[1], d[2]);
       }
 
       const maskImg = new Image();
@@ -603,59 +617,71 @@
           maskRawCtx = mCtx;
           const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
 
-          let count = 0;
-          for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
+          // Prepara un buffer para cada una de las 14 zonas
+          const buffers = {};
+          const bounds = {};
+          for (const key of ZONE_KEYS) {
             const zCanvas = document.createElement('canvas');
             zCanvas.width = SIZE;
             zCanvas.height = SIZE;
             const zCtx = zCanvas.getContext('2d');
             const outImg = zCtx.createImageData(SIZE, SIZE);
-            const out = outImg.data;
-
-            let minX = SIZE, minY = SIZE, maxX = 0, maxY = 0, found = false;
-            for (let i = 0; i < srcData.length; i += 4) {
-              if (srcData[i + 3] < 128) continue;
-              const dr = Math.abs(srcData[i] - rgb[0]);
-              const dg = Math.abs(srcData[i + 1] - rgb[1]);
-              const db = Math.abs(srcData[i + 2] - rgb[2]);
-              if (dr + dg + db < 45) {
-                out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
-                const px = (i / 4) % SIZE;
-                const py = Math.floor((i / 4) / SIZE);
-                if (px < minX) minX = px;
-                if (px > maxX) maxX = px;
-                if (py < minY) minY = py;
-                if (py > maxY) maxY = py;
-                found = true;
-              }
-            }
-            if (found) {
-              zCtx.putImageData(outImg, 0, 0);
-              const hlCanvas = document.createElement('canvas');
-              hlCanvas.width = SIZE;
-              hlCanvas.height = SIZE;
-              const hlCtx = hlCanvas.getContext('2d');
-              hlCtx.drawImage(zCanvas, 0, 0);
-              hlCtx.globalCompositeOperation = 'source-in';
-              hlCtx.fillStyle = '#ff6b00';
-              hlCtx.fillRect(0, 0, SIZE, SIZE);
-
-              zoneMasks[key] = {
-                canvas: zCanvas,
-                highlight: hlCanvas,
-                cx: (minX + maxX) / 2,
-                cy: (minY + maxY) / 2,
-                w: Math.max(80, maxX - minX),
-                h: Math.max(80, maxY - minY)
-              };
-              count++;
-            }
+            buffers[key] = { zCanvas, zCtx, outImg, out: outImg.data };
+            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0, maxY: 0, found: false };
           }
+
+          // Una sola pasada por píxel asignando cada uno a su zona más cercana
+          for (let i = 0; i < srcData.length; i += 4) {
+            if (srcData[i + 3] < 128) continue;
+            const bestKey = findNearestZone(srcData[i], srcData[i + 1], srcData[i + 2]);
+            if (!bestKey) continue;
+
+            const out = buffers[bestKey].out;
+            out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
+
+            const px = (i / 4) % SIZE;
+            const py = Math.floor((i / 4) / SIZE);
+            const b = bounds[bestKey];
+            if (px < b.minX) b.minX = px;
+            if (px > b.maxX) b.maxX = px;
+            if (py < b.minY) b.minY = py;
+            if (py > b.maxY) b.maxY = py;
+            b.found = true;
+          }
+
+          let count = 0;
+          for (const key of ZONE_KEYS) {
+            const b = bounds[key];
+            if (!b.found) continue;
+            const { zCanvas, zCtx, outImg } = buffers[key];
+            zCtx.putImageData(outImg, 0, 0);
+
+            const hlCanvas = document.createElement('canvas');
+            hlCanvas.width = SIZE;
+            hlCanvas.height = SIZE;
+            const hlCtx = hlCanvas.getContext('2d');
+            hlCtx.drawImage(zCanvas, 0, 0);
+            hlCtx.globalCompositeOperation = 'source-in';
+            hlCtx.fillStyle = '#ff6b00';
+            hlCtx.fillRect(0, 0, SIZE, SIZE);
+
+            zoneMasks[key] = {
+              canvas: zCanvas,
+              highlight: hlCanvas,
+              cx: (b.minX + b.maxX) / 2,
+              cy: (b.minY + b.maxY) / 2,
+              w: Math.max(80, b.maxX - b.minX),
+              h: Math.max(80, b.maxY - b.minY)
+            };
+            count++;
+          }
+
           maskStatus.textContent = count > 0 ? `${count} / 14 zonas activas` : 'Sin zonas detectadas';
           maskStatus.style.color = count > 0 ? '#ff9c54' : '#ef4444';
           renderUV();
         } catch (err) {
           maskStatus.textContent = 'Error leyendo máscara';
+          console.error(err);
         }
       };
       maskImg.onerror = () => { maskStatus.textContent = 'No se encontró mascara-zonas.png'; };
