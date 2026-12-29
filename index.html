@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-1</title>
+  <title>Scudo Pro Studio 3D — V-2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -39,7 +39,6 @@
       overflow: hidden;
     }
 
-    /* COLUMNA IZQUIERDA */
     #left-col {
       display: flex;
       flex-direction: column;
@@ -245,7 +244,6 @@
       margin-bottom: 6px;
     }
 
-    /* COLUMNA DERECHA */
     #right-col {
       position: relative;
       height: 100vh;
@@ -428,7 +426,6 @@
 </head>
 <body>
 
-  <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D -->
   <section id="left-col">
     <div class="brand-header">
       <div class="brand">
@@ -436,7 +433,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-1</span>
+      <span class="version-badge">V-2</span>
     </div>
 
     <div class="menu-bar">
@@ -449,7 +446,7 @@
       </label>
       <button class="btn" id="btn-add-text">+ Texto</button>
       <div class="menu-sep"></div>
-      <div class="pill-group" style="padding:3px 8px;" title="Cambia el color solo de los moldes en 'Todo' o solo el panel seleccionado">
+      <div class="pill-group" style="padding:3px 8px;">
         <span id="color-label">Pintar color: Todo</span>
         <input type="color" id="base-color" value="#1f2429" />
       </div>
@@ -555,7 +552,6 @@
     </div>
   </section>
 
-  <!-- COLUMNA DERECHA: MODELADO 3D -->
   <section id="right-col">
     <div id="bg-blur-wrap">
       <canvas id="bg-blur-layer" width="256" height="256"></canvas>
@@ -623,16 +619,35 @@
       const REFLECTIVOS_URL = './reflectivos-fijos.png';
       const OUTSIDE_BG_COLOR = '#cfd4dc';
 
-      let currentRoot = null;
-      let modelCenter = new THREE.Vector3();
-      let modelSize = new THREE.Vector3(1, 1, 1);
-
       const uvCanvas = document.getElementById('uv-canvas');
       const ctx = uvCanvas.getContext('2d');
       const SIZE = uvCanvas.width;
 
+      // Declarar TODOS los canvas auxiliares ANTES de cargar imágenes
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = SIZE;
+      texCanvas.height = SIZE;
+      const texCtx = texCanvas.getContext('2d', { willReadFrequently: true });
+      const canvasTexture = new THREE.CanvasTexture(texCanvas);
+      canvasTexture.colorSpace = THREE.SRGBColorSpace;
+      canvasTexture.flipY = false;
+
+      const tempLayerCanvas = document.createElement('canvas');
+      tempLayerCanvas.width = SIZE;
+      tempLayerCanvas.height = SIZE;
+      const tempCtx = tempLayerCanvas.getContext('2d');
+
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 256;
+      sampleCanvas.height = 256;
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
       const bgBlurCanvas = document.getElementById('bg-blur-layer');
       const bgBlurCtx = bgBlurCanvas ? bgBlurCanvas.getContext('2d') : null;
+
+      let currentRoot = null;
+      let modelCenter = new THREE.Vector3();
+      let modelSize = new THREE.Vector3(1, 1, 1);
 
       const ZONE_COLORS = {
         frente:     [255, 0, 0],
@@ -685,10 +700,7 @@
 
       let guideImage = null;
       let reflectivosImage = null;
-      const fixedLogos = {
-        pecho: null,
-        bolsillo: null
-      };
+      const fixedLogos = { pecho: null, bolsillo: null };
 
       let items = [];
       let selectedId = null;
@@ -935,4 +947,264 @@
 
       function hitTestZone(x, y) {
         if (!maskRawCtx) return null;
-        const px = Math.
+        const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
+        const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
+        for (const [key, mask] of Object.entries(zoneMasks)) {
+          const mCtx = mask.canvas.getContext('2d', { willReadFrequently: true });
+          if (mCtx.getImageData(px, py, 1, 1).data[3] > 128) return key;
+        }
+        const d = maskRawCtx.getImageData(px, py, 1, 1).data;
+        if (d[3] < 64) return null;
+        return findNearestZone(d[0], d[1], d[2]);
+      }
+
+      function getContrastColorUnderLogo(targetCtx, logoObj) {
+        if (!logoObj || !logoObj.bounds) return '#ffffff';
+        const { x, y, w, h } = logoObj.bounds;
+        try {
+          sampleCtx.clearRect(0, 0, 256, 256);
+          sampleCtx.drawImage(targetCtx.canvas, x, y, w, h, 0, 0, 32, 32);
+          const sampleData = sampleCtx.getImageData(0, 0, 32, 32).data;
+          let sumLum = 0;
+          let count = 0;
+          for (let i = 0; i < sampleData.length; i += 4) {
+            sumLum += 0.299 * sampleData[i] + 0.587 * sampleData[i + 1] + 0.114 * sampleData[i + 2];
+            count++;
+          }
+          return (count > 0 ? sumLum / count : 0) > 140 ? '#000000' : '#ffffff';
+        } catch (e) {
+          return '#ffffff';
+        }
+      }
+
+      function drawAutoContrastLogo(targetCtx, logoObj) {
+        if (!logoObj || !logoObj.img) return;
+        const tint = getContrastColorUnderLogo(targetCtx, logoObj);
+        tempCtx.clearRect(0, 0, SIZE, SIZE);
+        tempCtx.drawImage(logoObj.img, 0, 0, SIZE, SIZE);
+        tempCtx.save();
+        tempCtx.globalCompositeOperation = 'source-in';
+        tempCtx.fillStyle = tint;
+        tempCtx.fillRect(0, 0, SIZE, SIZE);
+        tempCtx.restore();
+        targetCtx.drawImage(tempLayerCanvas, 0, 0);
+      }
+
+      function drawSingleItem(targetCtx, item) {
+        targetCtx.save();
+        targetCtx.globalAlpha = item.opacity;
+        targetCtx.translate(item.x, item.y);
+        targetCtx.rotate((item.rot * Math.PI) / 180);
+        if (item.type === 'image' && item.img) {
+          const w = item.img.width * item.scale;
+          const h = item.img.height * item.scale;
+          targetCtx.drawImage(item.img, -w / 2, -h / 2, w, h);
+        } else if (item.type === 'text') {
+          const fontSize = Math.round(140 * item.scale);
+          targetCtx.font = `800 ${fontSize}px "${item.font || 'Anton'}", system-ui, sans-serif`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillStyle = item.color || '#ffffff';
+          targetCtx.fillText(item.text, 0, 0);
+        }
+        targetCtx.restore();
+      }
+
+      function drawDesign(targetCtx, includeGuide) {
+        targetCtx.clearRect(0, 0, SIZE, SIZE);
+        targetCtx.fillStyle = includeGuide ? OUTSIDE_BG_COLOR : baseColor;
+        targetCtx.fillRect(0, 0, SIZE, SIZE);
+
+        if (allZonesMaskCanvas) {
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          if (basePattern && basePattern !== 'none') drawPattern(tempCtx, basePattern, basePatternColors);
+          else { tempCtx.fillStyle = baseColor; tempCtx.fillRect(0, 0, SIZE, SIZE); }
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(allZonesMaskCanvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const [zoneKey, color] of Object.entries(zoneColors)) {
+          const mask = zoneMasks[zoneKey];
+          if (!mask || !color) continue;
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          tempCtx.fillStyle = color;
+          tempCtx.fillRect(0, 0, SIZE, SIZE);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(mask.canvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const [zoneKey, pat] of Object.entries(zonePatterns)) {
+          const mask = zoneMasks[zoneKey];
+          if (!mask || !pat || pat.type === 'none') continue;
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          drawPattern(tempCtx, pat.type, pat.colors);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(mask.canvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        for (const item of items) {
+          const clipCanvas = (item.zone && item.zone !== 'all' && zoneMasks[item.zone])
+            ? zoneMasks[item.zone].canvas
+            : allZonesMaskCanvas;
+          if (clipCanvas) {
+            tempCtx.clearRect(0, 0, SIZE, SIZE);
+            drawSingleItem(tempCtx, item);
+            tempCtx.save();
+            tempCtx.globalCompositeOperation = 'destination-in';
+            tempCtx.drawImage(clipCanvas, 0, 0);
+            tempCtx.restore();
+            targetCtx.drawImage(tempLayerCanvas, 0, 0);
+          } else {
+            drawSingleItem(targetCtx, item);
+          }
+        }
+
+        if (reflectivosImage) targetCtx.drawImage(reflectivosImage, 0, 0, SIZE, SIZE);
+        if (fixedLogos.pecho) drawAutoContrastLogo(targetCtx, fixedLogos.pecho);
+        if (fixedLogos.bolsillo) drawAutoContrastLogo(targetCtx, fixedLogos.bolsillo);
+
+        if (includeGuide) {
+          if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.24;
+            targetCtx.drawImage(zoneMasks[activeZone].highlight, 0, 0);
+            targetCtx.restore();
+          }
+          if (guideImage) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.55;
+            targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
+            targetCtx.restore();
+          }
+        }
+      }
+
+      function updateBlurredBackground() {
+        if (!bgBlurCtx || !bgBlurCanvas) return;
+        try {
+          bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          const fMask = zoneMasks.frente;
+          if (fMask) {
+            bgBlurCtx.drawImage(texCanvas, fMask.minX, fMask.minY, fMask.w, fMask.h, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          } else {
+            bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          }
+        } catch (e) {}
+      }
+
+      function renderUV() {
+        drawDesign(ctx, true);
+        drawDesign(texCtx, false);
+        updateBlurredBackground();
+        canvasTexture.needsUpdate = true;
+      }
+
+      function syncTransformPanel() {
+        const empty = document.getElementById('transform-empty');
+        const box = document.getElementById('transform-controls');
+        const textBox = document.getElementById('text-edit-box');
+        const item = items.find((l) => l.id === selectedId);
+        if (!item) { empty.style.display = 'block'; box.style.display = 'none'; return; }
+        empty.style.display = 'none';
+        box.style.display = 'block';
+        document.getElementById('layer-scale').value = item.scale;
+        document.getElementById('layer-rot').value = item.rot;
+        document.getElementById('layer-opacity').value = item.opacity;
+        if (item.type === 'text') {
+          textBox.style.display = 'block';
+          document.getElementById('layer-text-input').value = item.text;
+          document.getElementById('layer-text-font').value = item.font || 'Anton';
+          document.getElementById('layer-text-color').value = item.color;
+        } else {
+          textBox.style.display = 'none';
+        }
+      }
+
+      // ===== CARGA DE IMÁGENES (SIEMPRE DESPUÉS DE DECLARAR TODO) =====
+      function loadFixedLogo(url, key) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          sampleCtx.clearRect(0, 0, 256, 256);
+          sampleCtx.drawImage(img, 0, 0, 256, 256);
+          const data = sampleCtx.getImageData(0, 0, 256, 256).data;
+          let minX = 256, minY = 256, maxX = 0, maxY = 0, found = false;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] > 40) {
+              const px = (i / 4) % 256;
+              const py = Math.floor((i / 4) / 256);
+              if (px < minX) minX = px;
+              if (px > maxX) maxX = px;
+              if (py < minY) minY = py;
+              if (py > maxY) maxY = py;
+              found = true;
+            }
+          }
+          const scale = SIZE / 256;
+          fixedLogos[key] = {
+            img,
+            bounds: found
+              ? {
+                  x: Math.floor(minX * scale),
+                  y: Math.floor(minY * scale),
+                  w: Math.max(8, Math.ceil((maxX - minX) * scale)),
+                  h: Math.max(8, Math.ceil((maxY - minY) * scale))
+                }
+              : { x: 0, y: 0, w: SIZE, h: SIZE }
+          };
+          renderUV();
+        };
+        img.src = url;
+      }
+
+      loadFixedLogo(LOGO_PECHO_URL, 'pecho');
+      loadFixedLogo(LOGO_BOLSILLO_URL, 'bolsillo');
+
+      const reflImg = new Image();
+      reflImg.crossOrigin = 'anonymous';
+      reflImg.onload = () => { reflectivosImage = reflImg; renderUV(); };
+      reflImg.src = REFLECTIVOS_URL;
+
+      const autoGuide = new Image();
+      autoGuide.crossOrigin = 'anonymous';
+      autoGuide.onload = () => { guideImage = autoGuide; renderUV(); };
+      autoGuide.src = GUIDE_URL;
+
+      const maskImg = new Image();
+      maskImg.crossOrigin = 'anonymous';
+      maskImg.onload = () => {
+        try {
+          const mCanvas = document.createElement('canvas');
+          mCanvas.width = SIZE;
+          mCanvas.height = SIZE;
+          const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
+          mCtx.drawImage(maskImg, 0, 0, SIZE, SIZE);
+          maskRawCtx = mCtx;
+          const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
+
+          const allCanvas = document.createElement('canvas');
+          allCanvas.width = SIZE;
+          allCanvas.height = SIZE;
+          const allCtx = allCanvas.getContext('2d');
+          const allImg = allCtx.createImageData(SIZE, SIZE);
+          const allOut = allImg.data;
+
+          const buffers = {};
+          const bounds = {};
+          for (const key of ZONE_KEYS) {
+            const zCanvas = document.createElement('canvas');
+            zCanvas.width = SIZE;
+            zCanvas.height = SIZE;
+            const zCtx = zCanvas.getContext('2d');
+            const outImg = zCtx.createImageData(SIZE, SIZE);
+            buffers[key] = { zCanvas, zCtx, outImg, out: outImg.data };
+            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0
