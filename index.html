@@ -65,7 +65,7 @@
       white-space: nowrap;
     }
     .brand img {
-      height: 46px;            /* Logo con mucho más protagonismo */
+      height: 46px;            /* Logo protagonista */
       width: auto;
       display: block;
     }
@@ -103,7 +103,6 @@
       touch-action: none;
     }
     #uv-canvas:active { cursor: grabbing; }
-    #uv-canvas.fill-mode { cursor: cell; }
 
     .bottom-dock {
       display: grid;
@@ -136,11 +135,10 @@
       height: 100vh;
       background-color: #eceff2;
       background-image:
-        url('./fondo-3d.jpg'),
         radial-gradient(rgba(17, 24, 39, 0.13) 1px, transparent 1.2px),
         radial-gradient(circle at 20% 15%, rgba(255,255,255,0.95) 0%, rgba(226,232,240,0.65) 45%, rgba(148,163,184,0.45) 100%);
-      background-size: cover, 6px 6px, cover;
-      background-position: center, 0 0, center;
+      background-size: 6px 6px, cover;
+      background-position: 0 0, center;
       overflow: hidden;
     }
     #right-col canvas { display: block; width: 100%; height: 100%; }
@@ -223,11 +221,6 @@
       white-space: nowrap;
     }
     .btn:hover { border-color: var(--accent); }
-    .btn.active-tool {
-      background: rgba(255, 107, 0, 0.22);
-      border-color: var(--accent);
-      color: #ffbe8f;
-    }
     .btn-primary {
       background: var(--accent);
       color: #ffffff;
@@ -302,11 +295,9 @@
           <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
         </label>
         <button class="btn" id="btn-add-text">+ Texto</button>
-        <button class="btn" id="btn-fill-mode" title="Haz clic dentro de una manga o molde para pintarlo solo a él">Rellenar zona</button>
         <div class="pill-group" style="padding:3px 8px;">
-          <span title="Color para base o rellenar zona">Color</span>
-          <input type="color" id="base-color" value="#1f2429" />
-          <button class="btn" id="btn-apply-all" style="padding:3px 7px; font-size:0.7rem;" title="Aplicar este color a toda la jersey">Todo</button>
+          <span>Tela</span>
+          <input type="color" id="base-color" value="#1f2429" title="Color base de la jersey" />
         </div>
       </div>
     </div>
@@ -318,7 +309,7 @@
     <div class="bottom-dock">
       <div class="dock-box">
         <h3>Capas (Layers)</h3>
-        <div id="layers-list"><div class="muted">Sin capas. Sube un logo, texto o rellena una zona.</div></div>
+        <div id="layers-list"><div class="muted">Sin capas. Sube un logo o agrega texto.</div></div>
       </div>
 
       <div class="dock-box">
@@ -397,35 +388,17 @@
     const ctx = uvCanvas.getContext('2d');
     const SIZE = uvCanvas.width;
 
-    // Lienzo de pintura por zonas (se guarda debajo de logos/textos)
-    const paintCanvas = document.createElement('canvas');
-    paintCanvas.width = SIZE;
-    paintCanvas.height = SIZE;
-    const paintCtx = paintCanvas.getContext('2d');
-
     let baseColor = '#1f2429';
-    paintCtx.fillStyle = baseColor;
-    paintCtx.fillRect(0, 0, SIZE, SIZE);
-
-    // Máscara de límites basada en guia-moldes.png (para flood fill)
-    const guideCanvas = document.createElement('canvas');
-    guideCanvas.width = SIZE;
-    guideCanvas.height = SIZE;
-    const guideCtx = guideCanvas.getContext('2d', { willReadFrequently: true });
-
     let guideImage = null;
     let layers = [];
     let selectedId = null;
     let dragging = false;
     let dragOffset = { x: 0, y: 0 };
-    let fillMode = false;
 
     const autoGuide = new Image();
     autoGuide.crossOrigin = 'anonymous';
     autoGuide.onload = () => {
       guideImage = autoGuide;
-      guideCtx.clearRect(0, 0, SIZE, SIZE);
-      guideCtx.drawImage(autoGuide, 0, 0, SIZE, SIZE);
       renderUV();
     };
     autoGuide.src = GUIDE_URL;
@@ -440,8 +413,8 @@
 
     function drawDesign(targetCtx, includeGuide) {
       targetCtx.clearRect(0, 0, SIZE, SIZE);
-      // Capa de color base y zonas pintadas
-      targetCtx.drawImage(paintCanvas, 0, 0);
+      targetCtx.fillStyle = baseColor;
+      targetCtx.fillRect(0, 0, SIZE, SIZE);
 
       for (const layer of layers) {
         if (!layer.visible) continue;
@@ -479,72 +452,10 @@
       canvasTexture.needsUpdate = true;
     }
 
-    // Flood fill en escala reducida (512x512) para que sea instantáneo y sin trabarse
-    function fillZoneAt(clickX, clickY, hexColor) {
-      if (!guideImage) {
-        alert('Aún no se ha cargado guia-moldes.png para detectar los bordes de cada pieza.');
-        return;
-      }
-      const S = 512;
-      const ratio = S / SIZE;
-      const sx = Math.max(0, Math.min(S - 1, Math.floor(clickX * ratio)));
-      const sy = Math.max(0, Math.min(S - 1, Math.floor(clickY * ratio)));
-
-      const tmpGuide = document.createElement('canvas');
-      tmpGuide.width = S; tmpGuide.height = S;
-      const tCtx = tmpGuide.getContext('2d');
-      tCtx.drawImage(guideImage, 0, 0, S, S);
-      const gData = tCtx.getImageData(0, 0, S, S).data;
-
-      // Si hizo clic justo en una línea del molde, no rellenar
-      const isBorder = (idx) => gData[idx + 3] > 60;
-      if (isBorder((sy * S + sx) * 4)) return;
-
-      const visited = new Uint8Array(S * S);
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = S; maskCanvas.height = S;
-      const mCtx = maskCanvas.getContext('2d');
-      const mImg = mCtx.createImageData(S, S);
-      const mData = mImg.data;
-
-      const r = parseInt(hexColor.slice(1, 3), 16);
-      const g = parseInt(hexColor.slice(3, 5), 16);
-      const b = parseInt(hexColor.slice(5, 7), 16);
-
-      const stack = [sx, sy];
-      visited[sy * S + sx] = 1;
-
-      while (stack.length > 0) {
-        const y = stack.pop();
-        const x = stack.pop();
-        const p = (y * S + x) * 4;
-        mData[p] = r;
-        mData[p + 1] = g;
-        mData[p + 2] = b;
-        mData[p + 3] = 255;
-
-        const neighbors = [
-          [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]
-        ];
-        for (const [nx, ny] of neighbors) {
-          if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
-          const pos = ny * S + nx;
-          if (visited[pos]) continue;
-          if (isBorder(pos * 4)) continue;
-          visited[pos] = 1;
-          stack.push(nx, ny);
-        }
-      }
-
-      mCtx.putImageData(mImg, 0, 0);
-      paintCtx.drawImage(maskCanvas, 0, 0, SIZE, SIZE);
-      renderUV();
-    }
-
     function refreshLayersUI() {
       const list = document.getElementById('layers-list');
       if (!layers.length) {
-        list.innerHTML = '<div class="muted">Sin capas. Sube un logo, texto o rellena una zona.</div>';
+        list.innerHTML = '<div class="muted">Sin capas. Sube un logo o agrega texto.</div>';
       } else {
         list.innerHTML = '';
         [...layers].reverse().forEach((layer) => {
@@ -601,26 +512,8 @@
       };
     }
 
-    // Botón de modo "Rellenar zona"
-    const btnFillMode = document.getElementById('btn-fill-mode');
-    btnFillMode.addEventListener('click', () => {
-      fillMode = !fillMode;
-      btnFillMode.classList.toggle('active-tool', fillMode);
-      uvCanvas.classList.toggle('fill-mode', fillMode);
-    });
-
-    document.getElementById('btn-apply-all').addEventListener('click', () => {
-      paintCtx.fillStyle = baseColor;
-      paintCtx.fillRect(0, 0, SIZE, SIZE);
-      renderUV();
-    });
-
     uvCanvas.addEventListener('pointerdown', (e) => {
       const pos = getCanvasCoords(e);
-      if (fillMode) {
-        fillZoneAt(pos.x, pos.y, baseColor);
-        return;
-      }
       for (let i = layers.length - 1; i >= 0; i--) {
         const l = layers[i];
         if (!l.visible) continue;
@@ -645,7 +538,7 @@
     });
 
     uvCanvas.addEventListener('pointermove', (e) => {
-      if (!dragging || !selectedId || fillMode) return;
+      if (!dragging || !selectedId) return;
       const pos = getCanvasCoords(e);
       const l = layers.find((x) => x.id === selectedId);
       if (!l) return;
@@ -688,6 +581,7 @@
 
     document.getElementById('base-color').addEventListener('input', (e) => {
       baseColor = e.target.value;
+      renderUV();
     });
 
     document.getElementById('layer-scale').addEventListener('input', (e) => {
@@ -803,7 +697,6 @@
           obj.material.metalness = 0.0;
           obj.material.needsUpdate = true;
         } else if (name.includes('COSTURA')) {
-          // Costuras muy sutiles que se funden con el diseño debajo
           obj.material.color.set('#000000');
           obj.material.transparent = true;
           obj.material.opacity = 0.14;
