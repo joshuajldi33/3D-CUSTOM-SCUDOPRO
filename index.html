@@ -193,6 +193,37 @@
       font-size: 0.76rem;
       color: var(--text);
     }
+
+    /* Control único de iluminación general */
+    .light-panel {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      width: 210px;
+      background: rgba(22, 24, 28, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .light-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--text);
+    }
+    .light-row-top span:last-child {
+      color: #ff9c54;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
     .cam-bar {
       position: absolute;
       bottom: 14px; left: 50%;
@@ -272,7 +303,7 @@
       gap: 8px;
       font-size: 0.75rem;
     }
-    input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 60px; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 60px; cursor: pointer; }
     input[type="color"] { width: 26px; height: 22px; border: none; background: none; cursor: pointer; }
     input[type="text"] {
       width: 100%;
@@ -373,6 +404,15 @@
       <div class="pill-group" id="mask-status" style="font-size:0.7rem; color:#9ca3af;">
         Cargando máscaras...
       </div>
+    </div>
+
+    <!-- Control único de iluminación general -->
+    <div class="light-panel">
+      <div class="light-row-top">
+        <span>Iluminación</span>
+        <span id="val-light">100%</span>
+      </div>
+      <input type="range" id="ctrl-light" min="0.4" max="2.2" step="0.05" value="1.0" />
     </div>
 
     <div id="overlay">
@@ -560,7 +600,6 @@
           targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
           targetCtx.restore();
         }
-        // Sombreado sutil sobre la pieza seleccionada (solo en 2D)
         if (activeZone !== 'all' && zoneMasks[activeZone]) {
           targetCtx.save();
           targetCtx.globalAlpha = 0.18;
@@ -729,7 +768,7 @@
       renderUV();
     });
 
-    // ===== 2. MODELADO 3D — ILUMINACIÓN SIMÉTRICA + SIN QUEMAR NARANJAS =====
+    // ===== 2. MODELADO 3D — CONTROL ÚNICO DE ILUMINACIÓN GENERAL =====
     const viewport = document.getElementById('right-col');
     const overlay = document.getElementById('overlay');
     const spinner = document.getElementById('spinner');
@@ -742,23 +781,39 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NoToneMapping; // Colores 100% fieles al 2D
+    renderer.toneMapping = THREE.NoToneMapping;
     viewport.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
 
-    // Luz simétrica frente y espalda
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    // Valores base proporcionales para la luz simétrica (frente y espalda)
+    const BASE_AMBIENT = 1.05;
+    const BASE_DIRECT = 0.75;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
     scene.add(ambientLight);
 
-    const frontLight = new THREE.DirectionalLight(0xffffff, 0.55);
+    const frontLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
     frontLight.position.set(2, 4, 5);
     scene.add(frontLight);
 
-    const backLight = new THREE.DirectionalLight(0xffffff, 0.55);
+    const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
     backLight.position.set(-2, 4, -5);
     scene.add(backLight);
+
+    const ctrlLight = document.getElementById('ctrl-light');
+    const valLight = document.getElementById('val-light');
+
+    function applyGlobalLight() {
+      const mult = parseFloat(ctrlLight.value);
+      ambientLight.intensity = BASE_AMBIENT * mult;
+      frontLight.intensity = BASE_DIRECT * mult;
+      backLight.intensity = BASE_DIRECT * mult;
+      valLight.textContent = `${Math.round(mult * 100)}%`;
+    }
+
+    ctrlLight.addEventListener('input', applyGlobalLight);
 
     let currentRoot = null;
     let modelCenter = new THREE.Vector3();
@@ -796,7 +851,7 @@
         if (name.includes('TELA')) {
           obj.material.map = canvasTexture;
           obj.material.color.set(0xffffff);
-          obj.material.roughness = 0.60; // 40% brillo suave
+          obj.material.roughness = 0.60;
           obj.material.metalness = 0.0;
           obj.material.needsUpdate = true;
         } else if (name.includes('COSTURA')) {
