@@ -3,18 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-2</title>
+  <title>Scudo Pro Studio 3D — V-3</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
   <style>
     :root {
       --bg: #0f1113;
@@ -25,7 +17,6 @@
       --muted: #9ca3af;
       --accent: #ff6b00;
       --accent-hover: #ff852d;
-      --graphite: #1f2429;
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,7 +29,6 @@
       grid-template-columns: 1fr 1fr;
       overflow: hidden;
     }
-
     #left-col {
       display: flex;
       flex-direction: column;
@@ -50,7 +40,6 @@
     .brand-header {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
       gap: 10px;
       padding: 10px 16px;
       background: #0d0f12;
@@ -63,22 +52,18 @@
       font-size: 1.15rem;
       font-weight: 800;
       letter-spacing: 0.03em;
-      white-space: nowrap;
     }
     .brand img { height: 40px; width: auto; display: block; }
     .brand .fallback-text span { color: var(--accent); }
     .version-badge {
       font-size: 0.68rem;
       font-weight: 700;
-      letter-spacing: 0.05em;
       color: #ff9c54;
       background: rgba(255, 107, 0, 0.14);
       border: 1px solid rgba(255, 107, 0, 0.45);
       padding: 3px 8px;
       border-radius: 6px;
-      user-select: none;
     }
-
     .menu-bar {
       position: relative;
       display: flex;
@@ -91,7 +76,6 @@
       z-index: 30;
     }
     .menu-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
-
     .patterns-wrap { position: relative; }
     .patterns-popover {
       display: none;
@@ -129,7 +113,6 @@
       font-size: 0.72rem;
       text-align: left;
       cursor: pointer;
-      transition: 0.15s;
     }
     .pat-btn:hover { border-color: #4b5563; }
     .pat-btn.active {
@@ -156,7 +139,6 @@
       color: var(--muted);
     }
     .pat-color-slot input[type="color"] { width: 32px; height: 22px; }
-
     .editor-body {
       flex: 1;
       display: grid;
@@ -173,8 +155,6 @@
       border-right: 1px solid var(--border);
       overflow-y: auto;
     }
-    .zones-sidebar::-webkit-scrollbar { width: 5px; }
-    .zones-sidebar::-webkit-scrollbar-thumb { background: #2c313a; border-radius: 4px; }
     .zones-sidebar-title {
       font-size: 0.63rem;
       text-transform: uppercase;
@@ -193,16 +173,14 @@
       cursor: pointer;
       font-size: 0.72rem;
       white-space: nowrap;
-      transition: 0.15s;
     }
-    .zone-btn:hover { color: var(--text); border-color: #4b5563; background: #232832; }
+    .zone-btn:hover { color: var(--text); border-color: #4b5563; }
     .zone-btn.active {
       background: rgba(255, 107, 0, 0.2);
       color: #ff9c54;
       border-color: var(--accent);
       font-weight: 600;
     }
-
     .canvas-stage {
       display: flex;
       align-items: center;
@@ -227,8 +205,6 @@
       cursor: pointer;
       touch-action: none;
     }
-    #uv-canvas:active { cursor: grabbing; }
-
     .bottom-dock { padding: 10px 14px; background: #111316; border-top: 1px solid var(--border); }
     .dock-box {
       background: var(--panel-2);
@@ -243,7 +219,6 @@
       color: var(--muted);
       margin-bottom: 6px;
     }
-
     #right-col {
       position: relative;
       height: 100vh;
@@ -265,7 +240,6 @@
       transform: scale(1.55);
       filter: blur(52px) saturate(1.3);
       opacity: 0.85;
-      pointer-events: none;
     }
     #bg-scrim {
       position: absolute;
@@ -276,18 +250,11 @@
     }
     #three-container { position: absolute; inset: 0; z-index: 2; }
     #three-container canvas { display: block; width: 100%; height: 100%; }
-
     .topbar-3d {
       position: absolute;
-      top: 12px; left: 12px; right: 12px;
-      display: flex;
-      justify-content: flex-start;
-      align-items: center;
-      gap: 8px;
+      top: 12px; left: 12px;
       z-index: 10;
-      pointer-events: none;
     }
-    .topbar-3d > * { pointer-events: auto; }
     .pill-group {
       display: flex;
       align-items: center;
@@ -296,11 +263,9 @@
       border: 1px solid var(--border);
       padding: 6px 10px;
       border-radius: 8px;
-      backdrop-filter: blur(6px);
       font-size: 0.76rem;
       color: var(--text);
     }
-
     .light-panel {
       position: absolute;
       top: 52px;
@@ -310,9 +275,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 9px 12px;
-      backdrop-filter: blur(8px);
       z-index: 10;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -320,16 +283,9 @@
     .light-row-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       font-size: 0.72rem;
-      color: var(--text);
     }
-    .light-row-top span:last-child {
-      color: #ff9c54;
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-    }
-
+    .light-row-top span:last-child { color: #ff9c54; font-weight: 600; }
     .cam-bar {
       position: absolute;
       bottom: 14px; left: 50%;
@@ -340,11 +296,8 @@
       border: 1px solid var(--border);
       padding: 6px;
       border-radius: 10px;
-      backdrop-filter: blur(6px);
       z-index: 10;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
     }
-
     #overlay {
       position: absolute;
       inset: 0;
@@ -368,7 +321,6 @@
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
     .btn {
       background: #23272f;
       color: var(--text);
@@ -377,10 +329,8 @@
       border-radius: 7px;
       cursor: pointer;
       font-size: 0.75rem;
-      transition: 0.15s;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 5px;
       white-space: nowrap;
     }
@@ -419,7 +369,6 @@
       padding: 5px 8px;
       font-size: 0.75rem;
     }
-    select { cursor: pointer; }
     .hidden-input { display: none; }
     .muted { color: var(--muted); font-size: 0.72rem; }
   </style>
@@ -433,7 +382,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-2</span>
+      <span class="version-badge">V-3</span>
     </div>
 
     <div class="menu-bar">
@@ -574,7 +523,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-3)...</div>
     </div>
 
     <div class="cam-bar">
@@ -592,15 +541,15 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error de ejecución en la página';
-      if (sub) sub.textContent = (e.message || 'Error desconocido') + ' (línea ' + (e.lineno || '?') + ')';
+      if (st) st.textContent = 'Error en V-3';
+      if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import * as THREE from 'https://esm.sh/three@0.170.0';
+    import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
     const statusSub = document.getElementById('status-sub');
     const statusText = document.getElementById('status-text');
@@ -623,7 +572,6 @@
       const ctx = uvCanvas.getContext('2d');
       const SIZE = uvCanvas.width;
 
-      // Declarar TODOS los canvas auxiliares ANTES de cargar imágenes
       const texCanvas = document.createElement('canvas');
       texCanvas.width = SIZE;
       texCanvas.height = SIZE;
@@ -1129,7 +1077,6 @@
         }
       }
 
-      // ===== CARGA DE IMÁGENES (SIEMPRE DESPUÉS DE DECLARAR TODO) =====
       function loadFixedLogo(url, key) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -1207,4 +1154,294 @@
             const zCtx = zCanvas.getContext('2d');
             const outImg = zCtx.createImageData(SIZE, SIZE);
             buffers[key] = { zCanvas, zCtx, outImg, out: outImg.data };
-            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0
+            bounds[key] = { minX: SIZE, minY: SIZE, maxX: 0, maxY: 0, found: false };
+          }
+
+          for (let i = 0; i < srcData.length; i += 4) {
+            if (srcData[i + 3] < 128) continue;
+            const bestKey = findNearestZone(srcData[i], srcData[i + 1], srcData[i + 2]);
+            if (!bestKey) continue;
+            const out = buffers[bestKey].out;
+            out[i] = 255; out[i + 1] = 255; out[i + 2] = 255; out[i + 3] = 255;
+            allOut[i] = 255; allOut[i + 1] = 255; allOut[i + 2] = 255; allOut[i + 3] = 255;
+            const px = (i / 4) % SIZE;
+            const py = Math.floor((i / 4) / SIZE);
+            const b = bounds[bestKey];
+            if (px < b.minX) b.minX = px;
+            if (px > b.maxX) b.maxX = px;
+            if (py < b.minY) b.minY = py;
+            if (py > b.maxY) b.maxY = py;
+            b.found = true;
+          }
+
+          allCtx.putImageData(allImg, 0, 0);
+          allZonesMaskCanvas = allCanvas;
+
+          for (const key of ZONE_KEYS) {
+            const b = bounds[key];
+            if (!b.found) continue;
+            const { zCanvas, zCtx, outImg } = buffers[key];
+            zCtx.putImageData(outImg, 0, 0);
+            const hlCanvas = document.createElement('canvas');
+            hlCanvas.width = SIZE;
+            hlCanvas.height = SIZE;
+            const hlCtx = hlCanvas.getContext('2d');
+            hlCtx.drawImage(zCanvas, 0, 0);
+            hlCtx.globalCompositeOperation = 'source-in';
+            hlCtx.fillStyle = '#ff6b00';
+            hlCtx.fillRect(0, 0, SIZE, SIZE);
+            zoneMasks[key] = {
+              canvas: zCanvas, highlight: hlCanvas,
+              minX: b.minX, minY: b.minY,
+              cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2,
+              w: Math.max(80, b.maxX - b.minX), h: Math.max(80, b.maxY - b.minY)
+            };
+          }
+
+          renderUV();
+        } catch (err) {
+          console.error(err);
+        }
+      };
+      maskImg.src = MASK_URL;
+
+      document.querySelectorAll('.zone-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectZone(btn.dataset.zone));
+      });
+
+      function getCanvasCoords(e) {
+        const rect = uvCanvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (uvCanvas.width / rect.width),
+          y: (e.clientY - rect.top) * (uvCanvas.height / rect.height),
+        };
+      }
+
+      uvCanvas.addEventListener('pointerdown', (e) => {
+        const pos = getCanvasCoords(e);
+        dragMoved = false;
+        const clickedZone = hitTestZone(pos.x, pos.y);
+        if (clickedZone) {
+          for (let i = items.length - 1; i >= 0; i--) {
+            const l = items[i];
+            if (l.zone !== clickedZone) continue;
+            const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
+            if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
+              selectedId = l.id; dragging = true; dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
+              uvCanvas.setPointerCapture(e.pointerId); selectZone(clickedZone); syncTransformPanel(); return;
+            }
+          }
+          selectedId = null; selectZone(clickedZone); syncTransformPanel(); return;
+        }
+        for (let i = items.length - 1; i >= 0; i--) {
+          const l = items[i];
+          if (l.zone !== 'all') continue;
+          const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
+          if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
+            selectedId = l.id; dragging = true; dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
+            uvCanvas.setPointerCapture(e.pointerId); syncTransformPanel(); return;
+          }
+        }
+        selectedId = null; selectZone('all'); syncTransformPanel();
+      });
+
+      uvCanvas.addEventListener('pointermove', (e) => {
+        if (!dragging || !selectedId) return;
+        const pos = getCanvasCoords(e);
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        l.x = pos.x - dragOffset.x; l.y = pos.y - dragOffset.y; dragMoved = true; renderUV();
+      });
+      uvCanvas.addEventListener('pointerup', () => { if (dragging && dragMoved) pushHistory(); dragging = false; });
+
+      function getSpawnCenter(zoneKey) {
+        if (zoneKey !== 'all' && zoneMasks[zoneKey]) {
+          return { x: zoneMasks[zoneKey].cx, y: zoneMasks[zoneKey].cy, w: zoneMasks[zoneKey].w, h: zoneMasks[zoneKey].h };
+        }
+        return { x: SIZE / 2, y: SIZE / 2, w: SIZE * 0.5, h: SIZE * 0.5 };
+      }
+
+      document.getElementById('img-layer-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          const sp = getSpawnCenter(activeZone);
+          const fitScale = Math.min((sp.w * 0.85) / img.width, (sp.h * 0.85) / img.height, 1.5);
+          const item = { id: Date.now(), type: 'image', img, zone: activeZone, x: sp.x, y: sp.y, scale: fitScale, rot: 0, opacity: 1 };
+          items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
+        };
+        img.src = URL.createObjectURL(file); e.target.value = '';
+      });
+
+      document.getElementById('btn-add-text').addEventListener('click', () => {
+        const sp = getSpawnCenter(activeZone);
+        const item = { id: Date.now(), type: 'text', text: 'SCUDO PRO', font: 'Anton', color: '#ffffff', zone: activeZone, x: sp.x, y: sp.y, scale: activeZone === 'all' ? 1 : 0.65, rot: 0, opacity: 1 };
+        items.push(item); selectedId = item.id; syncTransformPanel(); renderUV(); pushHistory();
+      });
+
+      colorInput.addEventListener('input', (e) => {
+        if (activeZone === 'all') { baseColor = e.target.value; basePattern = 'none'; }
+        else { zoneColors[activeZone] = e.target.value; delete zonePatterns[activeZone]; }
+        syncPatternUI(); renderUV();
+      });
+      colorInput.addEventListener('change', () => pushHistory());
+
+      document.getElementById('layer-scale').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.scale = parseFloat(e.target.value); renderUV(); } });
+      document.getElementById('layer-scale').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-rot').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.rot = parseFloat(e.target.value); renderUV(); } });
+      document.getElementById('layer-rot').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-opacity').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.opacity = parseFloat(e.target.value); renderUV(); } });
+      document.getElementById('layer-opacity').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-text-input').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.text = e.target.value; renderUV(); } });
+      document.getElementById('layer-text-input').addEventListener('change', () => pushHistory());
+      document.getElementById('layer-text-font').addEventListener('change', (e) => {
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        l.font = e.target.value;
+        if (document.fonts && document.fonts.load) document.fonts.load(`800 100px "${l.font}"`).then(() => renderUV());
+        renderUV(); pushHistory();
+      });
+      document.getElementById('layer-text-color').addEventListener('input', (e) => { const l = items.find((x) => x.id === selectedId); if (l) { l.color = e.target.value; renderUV(); } });
+      document.getElementById('layer-text-color').addEventListener('change', () => pushHistory());
+      document.getElementById('btn-layer-del').addEventListener('click', () => {
+        items = items.filter((x) => x.id !== selectedId);
+        selectedId = items.length ? items[items.length - 1].id : null;
+        syncTransformPanel(); renderUV(); pushHistory();
+      });
+
+      statusSub.textContent = '2/3 Creando visor 3D...';
+      const threeContainer = document.getElementById('three-container');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, threeContainer.clientWidth / threeContainer.clientHeight, 0.01, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.NoToneMapping;
+      threeContainer.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      const BASE_AMBIENT = 2.30;
+      const BASE_DIRECT = 1.65;
+      const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
+      scene.add(ambientLight);
+      const frontLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
+      frontLight.position.set(2, 4, 5); scene.add(frontLight);
+      const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
+      backLight.position.set(-2, 4, -5); scene.add(backLight);
+
+      const ctrlLight = document.getElementById('ctrl-light');
+      const valLight = document.getElementById('val-light');
+      ctrlLight.addEventListener('input', () => {
+        const mult = parseFloat(ctrlLight.value);
+        ambientLight.intensity = BASE_AMBIENT * mult;
+        frontLight.intensity = BASE_DIRECT * mult;
+        backLight.intensity = BASE_DIRECT * mult;
+        valLight.textContent = `${Math.round(mult * 100)}%`;
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener('dblclick', (e) => {
+        if (!currentRoot) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObject(currentRoot, true);
+        for (const hit of hits) {
+          if (hit.uv) {
+            const zone = hitTestZone(hit.uv.x * SIZE, hit.uv.y * SIZE);
+            if (zone) { selectZone(zone); return; }
+          }
+        }
+      });
+
+      function fitCamera(view = 'front') {
+        const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
+        const dist = maxDim * 1.75;
+        controls.target.copy(modelCenter);
+        if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
+        else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
+        else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
+        camera.lookAt(modelCenter);
+        controls.update();
+      }
+
+      const loader = new GLTFLoader();
+      function onModelLoaded(gltf) {
+        if (currentRoot) scene.remove(currentRoot);
+        currentRoot = gltf.scene;
+        scene.add(currentRoot);
+        const box = new THREE.Box3().setFromObject(currentRoot);
+        box.getSize(modelSize); box.getCenter(modelCenter);
+        currentRoot.position.sub(modelCenter);
+        modelCenter.set(0, 0, 0);
+        fitCamera('front');
+
+        currentRoot.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.material = obj.material.clone();
+          const name = (obj.name || obj.parent?.name || '').toUpperCase();
+          if (name.includes('TELA')) {
+            obj.material.map = canvasTexture; obj.material.color.set(0xffffff);
+            obj.material.roughness = 0.60; obj.material.metalness = 0.0;
+            obj.material.needsUpdate = true;
+          } else if (name.includes('COSTURA')) {
+            obj.material.color.set('#000000'); obj.material.transparent = true;
+            obj.material.opacity = 0.14; obj.material.roughness = 0.75;
+            obj.material.depthWrite = false; obj.material.needsUpdate = true;
+          } else {
+            obj.material.roughness = 0.45;
+          }
+        });
+        renderUV();
+        overlay.classList.add('hidden');
+      }
+
+      function loadFromUrl(url, isFallback = false) {
+        statusSub.textContent = '3/3 Descargando PRO JERSEY.glb...';
+        loader.load(url, onModelLoaded, undefined, (err) => {
+          if (!isFallback) loadFromUrl(FALLBACK_URL, true);
+          else {
+            spinner.style.display = 'none';
+            statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
+            statusSub.textContent = err?.message || 'Verifica que PRO JERSEY.glb esté en el repositorio.';
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => { btn.addEventListener('click', () => fitCamera(btn.dataset.cam)); });
+      document.getElementById('btn-shot').addEventListener('click', () => {
+        renderer.render(scene, camera);
+        const a = document.createElement('a'); a.download = 'scudo-pro-3d.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click();
+      });
+      window.addEventListener('resize', () => {
+        camera.aspect = threeContainer.clientWidth / threeContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      syncColorPickerUI();
+      syncPatternUI();
+      pushHistory();
+      renderUV();
+      animate();
+      loadFromUrl(PRIMARY_URL);
+    } catch (err) {
+      spinner.style.display = 'none';
+      statusText.textContent = 'Error al iniciar V-3';
+      statusSub.textContent = err?.message || String(err);
+    }
+  </script>
+</body>
+</html>
