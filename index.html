@@ -34,7 +34,7 @@
       overflow: hidden;
     }
 
-    /* COLUMNA IZQUIERDA: MOLDES / EDITOR 2D UV */
+    /* COLUMNA IZQUIERDA: MOLDES / EDITOR 2D */
     #left-col {
       display: flex;
       flex-direction: column;
@@ -94,7 +94,6 @@
     }
     #uv-canvas:active { cursor: grabbing; }
 
-    /* Barra inferior de capas y controles */
     .bottom-dock {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
@@ -149,7 +148,7 @@
       padding: 6px 10px;
       border-radius: 8px;
       backdrop-filter: blur(6px);
-      font-size: 0.75rem;
+      font-size: 0.76rem;
     }
     .cam-bar {
       position: absolute;
@@ -263,7 +262,7 @@
 </head>
 <body>
 
-  <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D UV -->
+  <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D -->
   <section id="left-col">
     <div class="toolbar">
       <div class="brand">SCUDO PRO <span>MOLDES 2D</span></div>
@@ -273,11 +272,10 @@
           <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
         </label>
         <button class="btn" id="btn-add-text">+ Texto</button>
-        <label class="btn" style="cursor:pointer;" title="Sube tus líneas de molde en PNG transparente para guiarte">
-          Guía PNG
-          <input id="guide-input" type="file" accept="image/*" class="hidden-input" />
-        </label>
-        <button class="btn" id="btn-export-uv" title="Descarga el arte listo para sublimación">Descargar UV</button>
+        <div class="pill-group" style="padding:3px 8px;">
+          <span>Tela</span>
+          <input type="color" id="base-color" value="#1e293b" title="Color base de tela" />
+        </div>
       </div>
     </div>
 
@@ -327,23 +325,11 @@
   <section id="right-col">
     <div class="topbar-3d">
       <div class="pill-group">
-        <span>Tela</span>
-        <input type="color" id="base-color" value="#1e293b" title="Color base de tela" />
-        <span>Costuras</span>
-        <input type="color" id="seam-color" value="#0f172a" title="Color de costuras" />
-        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="chk-flipy" /> Flip UV
-        </label>
-        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input type="checkbox" id="chk-show-guide" checked /> Guía
-        </label>
+        <strong>PRO JERSEY</strong>
       </div>
-
       <div class="pill-group">
-        <span>Mate</span>
-        <input type="range" id="tela-rough" min="0.2" max="1" step="0.02" value="0.88" style="width:70px;" />
         <label class="btn" style="cursor:pointer;">
-          .GLB
+          Cambiar .GLB
           <input id="glb-input" type="file" accept=".glb,.gltf" class="hidden-input" />
         </label>
       </div>
@@ -372,6 +358,7 @@
 
     const PRIMARY_URL = './PRO%20JERSEY.glb';
     const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
+    const GUIDE_URL = './guia-moldes.png'; // Sube tu PNG transparente con este nombre al repo
 
     // ===== 1. EDITOR 2D UV (IZQUIERDA) =====
     const uvCanvas = document.getElementById('uv-canvas');
@@ -380,50 +367,69 @@
 
     let baseColor = '#1e293b';
     let guideImage = null;
-    let showGuide = true;
     let layers = [];
     let selectedId = null;
     let dragging = false;
     let dragOffset = { x: 0, y: 0 };
 
-    const canvasTexture = new THREE.CanvasTexture(uvCanvas);
+    // Intentar cargar automáticamente la guía de moldes del repositorio
+    const autoGuide = new Image();
+    autoGuide.crossOrigin = 'anonymous';
+    autoGuide.onload = () => {
+      guideImage = autoGuide;
+      renderUV();
+    };
+    autoGuide.src = GUIDE_URL;
+
+    // Textura 3D (limpia, sin líneas guía)
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = SIZE;
+    texCanvas.height = SIZE;
+    const texCtx = texCanvas.getContext('2d');
+    const canvasTexture = new THREE.CanvasTexture(texCanvas);
     canvasTexture.colorSpace = THREE.SRGBColorSpace;
     canvasTexture.flipY = false;
 
-    function renderUV(includeGuide = true) {
-      ctx.clearRect(0, 0, SIZE, SIZE);
-      ctx.fillStyle = baseColor;
-      ctx.fillRect(0, 0, SIZE, SIZE);
+    function drawDesign(targetCtx, includeGuide) {
+      targetCtx.clearRect(0, 0, SIZE, SIZE);
+      targetCtx.fillStyle = baseColor;
+      targetCtx.fillRect(0, 0, SIZE, SIZE);
 
       for (const layer of layers) {
         if (!layer.visible) continue;
-        ctx.save();
-        ctx.globalAlpha = layer.opacity;
-        ctx.translate(layer.x, layer.y);
-        ctx.rotate((layer.rot * Math.PI) / 180);
+        targetCtx.save();
+        targetCtx.globalAlpha = layer.opacity;
+        targetCtx.translate(layer.x, layer.y);
+        targetCtx.rotate((layer.rot * Math.PI) / 180);
 
         if (layer.type === 'image' && layer.img) {
           const w = layer.img.width * layer.scale;
           const h = layer.img.height * layer.scale;
-          ctx.drawImage(layer.img, -w / 2, -h / 2, w, h);
+          targetCtx.drawImage(layer.img, -w / 2, -h / 2, w, h);
         } else if (layer.type === 'text') {
           const fontSize = Math.round(140 * layer.scale);
-          ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = layer.color || '#ffffff';
-          ctx.fillText(layer.text, 0, 0);
+          targetCtx.font = `800 ${fontSize}px system-ui, sans-serif`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillStyle = layer.color || '#ffffff';
+          targetCtx.fillText(layer.text, 0, 0);
         }
-        ctx.restore();
+        targetCtx.restore();
       }
 
-      if (includeGuide && showGuide && guideImage) {
-        ctx.save();
-        ctx.globalAlpha = 0.45;
-        ctx.drawImage(guideImage, 0, 0, SIZE, SIZE);
-        ctx.restore();
+      if (includeGuide && guideImage) {
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.5;
+        targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
+        targetCtx.restore();
       }
+    }
 
+    function renderUV() {
+      // 1) Dibuja en el panel izquierdo (con la guía de moldes visible)
+      drawDesign(ctx, true);
+      // 2) Dibuja la textura limpia para el modelo 3D (sin guía)
+      drawDesign(texCtx, false);
       canvasTexture.needsUpdate = true;
     }
 
@@ -554,19 +560,9 @@
       renderUV();
     });
 
-    document.getElementById('guide-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => { guideImage = img; renderUV(); };
-      img.src = URL.createObjectURL(file);
-    });
-
-    document.getElementById('base-color').addEventListener('input', (e) => { baseColor = e.target.value; renderUV(); });
-    document.getElementById('chk-show-guide').addEventListener('change', (e) => { showGuide = e.target.checked; renderUV(); });
-    document.getElementById('chk-flipy').addEventListener('change', (e) => {
-      canvasTexture.flipY = e.target.checked;
-      canvasTexture.needsUpdate = true;
+    document.getElementById('base-color').addEventListener('input', (e) => {
+      baseColor = e.target.value;
+      renderUV();
     });
 
     document.getElementById('layer-scale').addEventListener('input', (e) => {
@@ -612,15 +608,6 @@
       }
     });
 
-    document.getElementById('btn-export-uv').addEventListener('click', () => {
-      renderUV(false);
-      const a = document.createElement('a');
-      a.download = 'scudo-pro-uv-sublimacion.png';
-      a.href = uvCanvas.toDataURL('image/png');
-      a.click();
-      renderUV(true);
-    });
-
     // ===== 2. MODELADO 3D (DERECHA) =====
     const viewport = document.getElementById('right-col');
     const overlay = document.getElementById('overlay');
@@ -652,8 +639,6 @@
     scene.add(rimLight);
 
     let currentRoot = null;
-    let telaMeshes = [];
-    let seamMeshes = [];
     let modelCenter = new THREE.Vector3();
     let modelSize = new THREE.Vector3(1, 1, 1);
 
@@ -672,8 +657,6 @@
 
     function onModelLoaded(gltf) {
       if (currentRoot) scene.remove(currentRoot);
-      telaMeshes = [];
-      seamMeshes = [];
       currentRoot = gltf.scene;
       scene.add(currentRoot);
 
@@ -691,16 +674,19 @@
         if (name.includes('TELA')) {
           obj.material.map = canvasTexture;
           obj.material.color.set(0xffffff);
-          obj.material.roughness = 0.88;
+          obj.material.roughness = 0.60; // 40% de brillo suave
           obj.material.metalness = 0.0;
           obj.material.needsUpdate = true;
-          telaMeshes.push(obj);
         } else if (name.includes('COSTURA')) {
-          obj.material.color.set('#0f172a');
-          obj.material.roughness = 0.9;
-          seamMeshes.push(obj);
+          // Costuras semitransparentes que se integran al color del diseño debajo
+          obj.material.color.set('#ffffff');
+          obj.material.transparent = true;
+          obj.material.opacity = 0.28;
+          obj.material.roughness = 0.70;
+          obj.material.depthWrite = false;
+          obj.material.needsUpdate = true;
         } else {
-          obj.material.roughness = 0.4;
+          obj.material.roughness = 0.45;
         }
       });
 
@@ -708,21 +694,13 @@
       overlay.classList.add('hidden');
     }
 
-    document.getElementById('seam-color').addEventListener('input', (e) => {
-      seamMeshes.forEach((m) => m.material.color.set(e.target.value));
-    });
-    document.getElementById('tela-rough').addEventListener('input', (e) => {
-      const r = parseFloat(e.target.value);
-      telaMeshes.forEach((m) => { m.material.roughness = r; m.material.needsUpdate = true; });
-    });
-
     function loadFromUrl(url, isFallback = false) {
       loader.load(url, onModelLoaded, undefined, () => {
         if (!isFallback) loadFromUrl(FALLBACK_URL, true);
         else {
           spinner.style.display = 'none';
           statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
-          statusSub.textContent = 'Usa el botón ".GLB" arriba a la derecha.';
+          statusSub.textContent = 'Usa el botón "Cambiar .GLB" arriba a la derecha.';
         }
       });
     }
@@ -746,12 +724,11 @@
       a.click();
     });
 
-    function onResize() {
+    window.addEventListener('resize', () => {
       camera.aspect = viewport.clientWidth / viewport.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-    }
-    window.addEventListener('resize', onResize);
+    });
 
     function animate() {
       requestAnimationFrame(animate);
