@@ -824,9 +824,19 @@
       uvCanvas.addEventListener('pointerdown', (e) => {
         const pos = getCanvasCoords(e);
         dragMoved = false;
+
+        // Primero detectamos exactamente sobre qué pieza del molde cayó el clic
+        const clickedZone = hitTestZone(pos.x, pos.y);
+
+        // 1. Solo permite agarrar un logo/texto si el clic cayó en su misma zona (o si es 'all')
         for (let i = items.length - 1; i >= 0; i--) {
           const l = items[i];
-          const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
+          if (l.zone && l.zone !== 'all' && clickedZone !== l.zone) continue;
+
+          const r = l.type === 'image' && l.img
+            ? Math.max(l.img.width, l.img.height) * l.scale * 0.55
+            : 220 * l.scale;
+
           if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
             selectedId = l.id;
             dragging = true;
@@ -837,8 +847,14 @@
             return;
           }
         }
-        const clickedZone = hitTestZone(pos.x, pos.y);
-        if (clickedZone) { selectZone(clickedZone); return; }
+
+        // 2. Si no agarró un elemento de esa pieza, selecciona y resalta la pieza del molde
+        if (clickedZone) {
+          selectZone(clickedZone);
+          return;
+        }
+
+        // 3. Clic fuera de los moldes vuelve a 'Todo'
         selectZone('all');
       });
 
