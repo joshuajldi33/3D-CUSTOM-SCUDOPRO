@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-6</title>
+  <title>Scudo Pro Studio 3D — V-7</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -382,7 +382,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-6</span>
+      <span class="version-badge">V-7</span>
     </div>
 
     <div class="menu-bar">
@@ -510,13 +510,13 @@
         <span>Iluminación</span>
         <span id="val-light">100%</span>
       </div>
-      <input type="range" id="ctrl-light" min="0.5" max="1.8" step="0.05" value="1.0" />
+      <input type="range" id="ctrl-light" min="0.4" max="2.0" step="0.05" value="1.0" />
     </div>
 
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-6)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-7)...</div>
     </div>
 
     <div class="cam-bar">
@@ -534,7 +534,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-6';
+      if (st) st.textContent = 'Error en V-7';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -543,6 +543,7 @@
     import * as THREE from 'https://esm.sh/three@0.170.0';
     import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
     import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
 
     const statusSub = document.getElementById('status-sub');
     const statusText = document.getElementById('status-text');
@@ -1491,7 +1492,7 @@
         syncTransformPanel(); renderUV(); pushHistory();
       });
 
-      statusSub.textContent = '2/3 Creando visor 3D...';
+      statusSub.textContent = '2/3 Creando visor 3D con entorno de estudio...';
       const threeContainer = document.getElementById('three-container');
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(38, threeContainer.clientWidth / threeContainer.clientHeight, 0.01, 100);
@@ -1499,28 +1500,48 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
       threeContainer.appendChild(renderer.domElement);
+
+      // Entorno de estudio 360° para que los brillos de la licra se vean al rotar
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
 
-      const BASE_AMBIENT = 2.30;
-      const BASE_DIRECT = 1.65;
+      // Iluminación de estudio: menos luz plana, más contraste direccional
+      const BASE_AMBIENT = 0.45;
+      const BASE_KEY = 2.20;
+      const BASE_FILL = 0.90;
+      const BASE_RIM = 1.60;
+
       const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
       scene.add(ambientLight);
-      const frontLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
-      frontLight.position.set(2, 4, 5); scene.add(frontLight);
-      const backLight = new THREE.DirectionalLight(0xffffff, BASE_DIRECT);
-      backLight.position.set(-2, 4, -5); scene.add(backLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, BASE_KEY);
+      keyLight.position.set(2.5, 4.5, 4.5);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xeef3ff, BASE_FILL);
+      fillLight.position.set(-3.5, 2.0, 2.5);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, BASE_RIM);
+      rimLight.position.set(-1.5, 4.0, -5.0);
+      scene.add(rimLight);
 
       const ctrlLight = document.getElementById('ctrl-light');
       const valLight = document.getElementById('val-light');
       ctrlLight.addEventListener('input', () => {
         const mult = parseFloat(ctrlLight.value);
         ambientLight.intensity = BASE_AMBIENT * mult;
-        frontLight.intensity = BASE_DIRECT * mult;
-        backLight.intensity = BASE_DIRECT * mult;
+        keyLight.intensity = BASE_KEY * mult;
+        fillLight.intensity = BASE_FILL * mult;
+        rimLight.intensity = BASE_RIM * mult;
+        renderer.toneMappingExposure = 0.95 + (mult - 1.0) * 0.4;
         valLight.textContent = `${Math.round(mult * 100)}%`;
       });
 
@@ -1568,15 +1589,30 @@
           obj.material = obj.material.clone();
           const name = (obj.name || obj.parent?.name || '').toUpperCase();
           if (name.includes('TELA')) {
-            obj.material.map = canvasTexture; obj.material.color.set(0xffffff);
-            obj.material.roughness = 0.60; obj.material.metalness = 0.0;
+            obj.material.map = canvasTexture;
+            obj.material.color.set(0xffffff);
+            // Respetar el brillo de licra (0.40) y el normalMap traídos desde Blender
+            if (obj.material.roughness === undefined || obj.material.roughness > 0.85) {
+              obj.material.roughness = 0.40;
+            }
+            obj.material.metalness = 0.0;
+            obj.material.envMapIntensity = 1.15;
+            if (obj.material.normalMap) {
+              obj.material.normalMap.wrapS = THREE.RepeatWrapping;
+              obj.material.normalMap.wrapT = THREE.RepeatWrapping;
+              obj.material.normalScale.set(1.1, 1.1);
+            }
             obj.material.needsUpdate = true;
           } else if (name.includes('COSTURA')) {
-            obj.material.color.set('#000000'); obj.material.transparent = true;
-            obj.material.opacity = 0.14; obj.material.roughness = 0.75;
-            obj.material.depthWrite = false; obj.material.needsUpdate = true;
+            obj.material.color.set('#000000');
+            obj.material.transparent = true;
+            obj.material.opacity = 0.16;
+            obj.material.roughness = 0.70;
+            obj.material.depthWrite = false;
+            obj.material.needsUpdate = true;
           } else {
-            obj.material.roughness = 0.45;
+            obj.material.roughness = 0.42;
+            obj.material.envMapIntensity = 1.0;
           }
         });
         renderUV();
@@ -1630,7 +1666,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-6';
+      statusText.textContent = 'Error al iniciar V-7';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
