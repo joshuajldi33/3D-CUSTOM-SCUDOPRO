@@ -825,37 +825,57 @@
         const pos = getCanvasCoords(e);
         dragMoved = false;
 
-        // Primero detectamos exactamente sobre qué pieza del molde cayó el clic
+        // 1. Detectamos exactamente qué pieza del molde tocaste
         const clickedZone = hitTestZone(pos.x, pos.y);
 
-        // 1. Solo permite agarrar un logo/texto si el clic cayó en su misma zona (o si es 'all')
+        // 2. Si tocaste una pieza del molde, SOLO dejamos agarrar logos/textos que pertenezcan a ESA pieza
+        if (clickedZone) {
+          for (let i = items.length - 1; i >= 0; i--) {
+            const l = items[i];
+            if (l.zone !== clickedZone) continue;
+
+            const r = l.type === 'image' && l.img
+              ? Math.max(l.img.width, l.img.height) * l.scale * 0.55
+              : 220 * l.scale;
+
+            if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
+              selectedId = l.id;
+              dragging = true;
+              dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
+              uvCanvas.setPointerCapture(e.pointerId);
+              selectZone(clickedZone);
+              syncTransformPanel();
+              return;
+            }
+          }
+
+          // Si no tocaste ningún logo de esa pieza, seleccionamos y resaltamos la pieza limpia
+          selectedId = null;
+          selectZone(clickedZone);
+          syncTransformPanel();
+          return;
+        }
+
+        // 3. Si tocaste fuera de los moldes, revisamos si hay un logo en 'all'
         for (let i = items.length - 1; i >= 0; i--) {
           const l = items[i];
-          if (l.zone && l.zone !== 'all' && clickedZone !== l.zone) continue;
-
+          if (l.zone !== 'all') continue;
           const r = l.type === 'image' && l.img
             ? Math.max(l.img.width, l.img.height) * l.scale * 0.55
             : 220 * l.scale;
-
           if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
             selectedId = l.id;
             dragging = true;
             dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
             uvCanvas.setPointerCapture(e.pointerId);
-            if (l.zone && l.zone !== 'all') selectZone(l.zone);
             syncTransformPanel();
             return;
           }
         }
 
-        // 2. Si no agarró un elemento de esa pieza, selecciona y resalta la pieza del molde
-        if (clickedZone) {
-          selectZone(clickedZone);
-          return;
-        }
-
-        // 3. Clic fuera de los moldes vuelve a 'Todo'
+        selectedId = null;
         selectZone('all');
+        syncTransformPanel();
       });
 
       uvCanvas.addEventListener('pointermove', (e) => {
