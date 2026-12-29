@@ -20,9 +20,9 @@
       --border: #2c313a;
       --text: #f3f4f6;
       --muted: #9ca3af;
-      --accent: #ff6b00;       /* Naranja Scudo Pro */
+      --accent: #ff6b00;
       --accent-hover: #ff852d;
-      --graphite: #1f2429;     /* Gris grafito oscuro */
+      --graphite: #1f2429;
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,7 +36,7 @@
       overflow: hidden;
     }
 
-    /* COLUMNA IZQUIERDA: MOLDES / EDITOR 2D */
+    /* COLUMNA IZQUIERDA */
     #left-col {
       display: flex;
       flex-direction: column;
@@ -64,20 +64,10 @@
       letter-spacing: 0.03em;
       white-space: nowrap;
     }
-    .brand img {
-      height: 46px;
-      width: auto;
-      display: block;
-    }
+    .brand img { height: 46px; width: auto; display: block; }
     .brand .fallback-text span { color: var(--accent); }
-    .tools-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .tools-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-    /* Barra de máscaras de recorte (14 piezas reales) */
     .zones-bar {
       display: flex;
       align-items: center;
@@ -136,12 +126,7 @@
     }
     #uv-canvas:active { cursor: grabbing; }
 
-    /* Barra inferior simplificada */
-    .bottom-dock {
-      padding: 10px 14px;
-      background: #111316;
-      border-top: 1px solid var(--border);
-    }
+    .bottom-dock { padding: 10px 14px; background: #111316; border-top: 1px solid var(--border); }
     .dock-box {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -156,7 +141,7 @@
       margin-bottom: 6px;
     }
 
-    /* COLUMNA DERECHA: MODELADO 3D CON FONDO DESENFOCADO DINÁMICO */
+    /* COLUMNA DERECHA */
     #right-col {
       position: relative;
       height: 100vh;
@@ -187,16 +172,8 @@
       pointer-events: none;
       z-index: 1;
     }
-    #three-container {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-    }
-    #three-container canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    #three-container { position: absolute; inset: 0; z-index: 2; }
+    #three-container canvas { display: block; width: 100%; height: 100%; }
 
     .topbar-3d {
       position: absolute;
@@ -222,7 +199,6 @@
       color: var(--text);
     }
 
-    /* Control único de iluminación general */
     .light-panel {
       position: absolute;
       top: 52px;
@@ -309,12 +285,7 @@
     .btn:hover:not(:disabled) { border-color: var(--accent); }
     .btn:disabled { opacity: 0.38; cursor: not-allowed; }
     .btn-icon { padding: 6px 9px; font-size: 0.9rem; line-height: 1; }
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border: none;
-      font-weight: 600;
-    }
+    .btn-primary { background: var(--accent); color: #ffffff; border: none; font-weight: 600; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-danger {
       background: rgba(239, 68, 68, 0.18);
@@ -327,12 +298,7 @@
       gap: 10px;
       align-items: center;
     }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.75rem;
-    }
+    .row { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; }
     input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 60px; cursor: pointer; }
     input[type="color"] { width: 26px; height: 22px; border: none; background: none; cursor: pointer; }
     input[type="text"] {
@@ -373,7 +339,6 @@
       </div>
     </div>
 
-    <!-- Barra de máscaras con las 14 piezas exactas -->
     <div class="zones-bar">
       <button class="zone-btn active" data-zone="all">Todo</button>
       <button class="zone-btn" data-zone="frente">Frente</button>
@@ -436,15 +401,10 @@
     <div id="three-container"></div>
 
     <div class="topbar-3d">
-      <div class="pill-group">
-        <strong>PRO JERSEY</strong>
-      </div>
-      <div class="pill-group" id="mask-status" style="font-size:0.7rem; color:#9ca3af;">
-        Cargando máscaras...
-      </div>
+      <div class="pill-group"><strong>PRO JERSEY</strong></div>
+      <div class="pill-group" id="mask-status" style="font-size:0.7rem; color:#9ca3af;">Cargando máscaras...</div>
     </div>
 
-    <!-- Control único de iluminación general (calibrado al 100%) -->
     <div class="light-panel">
       <div class="light-row-top">
         <span>Iluminación</span>
@@ -478,7 +438,12 @@
     const GUIDE_URL = './guia-moldes.png';
     const MASK_URL = './mascara-zonas.png';
 
-    // ===== 1. EDITOR 2D UV CON SELECCIÓN DIRECTA POR CLIC =====
+    // Variables globales del modelo 3D declaradas al inicio
+    let currentRoot = null;
+    let modelCenter = new THREE.Vector3();
+    let modelSize = new THREE.Vector3(1, 1, 1);
+
+    // ===== 1. EDITOR 2D UV =====
     const uvCanvas = document.getElementById('uv-canvas');
     const ctx = uvCanvas.getContext('2d');
     const SIZE = uvCanvas.width;
@@ -487,20 +452,20 @@
     const bgBlurCtx = bgBlurCanvas ? bgBlurCanvas.getContext('2d') : null;
 
     const ZONE_COLORS = {
-      frente:     [255, 0, 0],     // #FF0000
-      espalda:    [0, 255, 0],     // #00FF00
-      bolsillo:   [128, 128, 128], // #808080
-      mangaDer:   [255, 255, 0],   // #FFFF00
-      mangaIzq:   [0, 0, 255],     // #0000FF
-      punoDer:    [255, 0, 255],   // #FF00FF
-      punoIzq:    [0, 255, 255],   // #00FFFF
-      costadoDer: [128, 255, 0],   // #80FF00
-      costadoIzq: [128, 0, 255],   // #8000FF
-      compDer:    [0, 128, 128],   // #008080
-      compIzq:    [0, 0, 128],     // #000080
-      cuelloInt:  [255, 128, 0],   // #FF8000
-      cuelloExt:  [128, 64, 0],    // #804000
-      cogotera:   [255, 0, 128]    // #FF0080
+      frente:     [255, 0, 0],
+      espalda:    [0, 255, 0],
+      bolsillo:   [128, 128, 128],
+      mangaDer:   [255, 255, 0],
+      mangaIzq:   [0, 0, 255],
+      punoDer:    [255, 0, 255],
+      punoIzq:    [0, 255, 255],
+      costadoDer: [128, 255, 0],
+      costadoIzq: [128, 0, 255],
+      compDer:    [0, 128, 128],
+      compIzq:    [0, 0, 128],
+      cuelloInt:  [255, 128, 0],
+      cuelloExt:  [128, 64, 0],
+      cogotera:   [255, 0, 128]
     };
 
     const ZONE_LABELS = {
@@ -522,7 +487,7 @@
     };
 
     const zoneMasks = {};
-    let maskRawCtx = null; // Para leer instantáneamente qué pieza se tocó al hacer clic
+    let maskRawCtx = null;
     const maskStatus = document.getElementById('mask-status');
 
     let activeZone = 'all';
@@ -560,9 +525,7 @@
         items: cloneItems(items),
         selectedId
       };
-      if (historyIndex < history.length - 1) {
-        history = history.slice(0, historyIndex + 1);
-      }
+      if (historyIndex < history.length - 1) history = history.slice(0, historyIndex + 1);
       history.push(snapshot);
       if (history.length > MAX_HISTORY) history.shift();
       else historyIndex++;
@@ -583,19 +546,13 @@
       renderUV();
     }
 
-    btnUndo.addEventListener('click', () => {
-      if (historyIndex > 0) restoreHistory(historyIndex - 1);
-    });
-    btnRedo.addEventListener('click', () => {
-      if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1);
-    });
+    btnUndo.addEventListener('click', () => { if (historyIndex > 0) restoreHistory(historyIndex - 1); });
+    btnRedo.addEventListener('click', () => { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); });
 
     function syncColorPickerUI() {
       const label = ZONE_LABELS[activeZone] || activeZone;
       colorLabel.textContent = activeZone === 'all' ? 'Tela: Todo' : `Tela: ${label}`;
-      colorInput.value = activeZone === 'all'
-        ? baseColor
-        : (zoneColors[activeZone] || baseColor);
+      colorInput.value = activeZone === 'all' ? baseColor : (zoneColors[activeZone] || baseColor);
     }
 
     function selectZone(zoneKey) {
@@ -603,22 +560,18 @@
       document.querySelectorAll('.zone-btn').forEach((btn) => {
         const isMatch = btn.dataset.zone === zoneKey;
         btn.classList.toggle('active', isMatch);
-        if (isMatch) {
-          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        }
+        if (isMatch) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       });
       syncColorPickerUI();
       renderUV();
     }
 
-    // Detecta qué pieza corresponde a una coordenada (x, y) en el lienzo 2048x2048
     function hitTestZone(x, y) {
       if (!maskRawCtx) return null;
       const px = Math.max(0, Math.min(SIZE - 1, Math.round(x)));
       const py = Math.max(0, Math.min(SIZE - 1, Math.round(y)));
       const d = maskRawCtx.getImageData(px, py, 1, 1).data;
       if (d[3] < 128) return null;
-
       let bestKey = null;
       let bestDist = 45;
       for (const [key, rgb] of Object.entries(ZONE_COLORS)) {
@@ -671,7 +624,6 @@
           }
           if (found) {
             zCtx.putImageData(outImg, 0, 0);
-            // Versión pre-coloreada naranja Scudo Pro para resaltar la pieza activa
             const hlCanvas = document.createElement('canvas');
             hlCanvas.width = SIZE;
             hlCanvas.height = SIZE;
@@ -700,17 +652,12 @@
         console.error(err);
       }
     };
-    maskImg.onerror = () => {
-      maskStatus.textContent = 'No se encontró mascara-zonas.png';
-    };
+    maskImg.onerror = () => { maskStatus.textContent = 'No se encontró mascara-zonas.png'; };
     maskImg.src = MASK_URL;
 
     const autoGuide = new Image();
     autoGuide.crossOrigin = 'anonymous';
-    autoGuide.onload = () => {
-      guideImage = autoGuide;
-      renderUV();
-    };
+    autoGuide.onload = () => { guideImage = autoGuide; renderUV(); };
     autoGuide.src = GUIDE_URL;
 
     const texCanvas = document.createElement('canvas');
@@ -731,7 +678,6 @@
       targetCtx.globalAlpha = item.opacity;
       targetCtx.translate(item.x, item.y);
       targetCtx.rotate((item.rot * Math.PI) / 180);
-
       if (item.type === 'image' && item.img) {
         const w = item.img.width * item.scale;
         const h = item.img.height * item.scale;
@@ -752,7 +698,6 @@
       targetCtx.fillStyle = baseColor;
       targetCtx.fillRect(0, 0, SIZE, SIZE);
 
-      // Colores independientes por cada panel
       for (const [zoneKey, color] of Object.entries(zoneColors)) {
         const mask = zoneMasks[zoneKey];
         if (!mask || !color) continue;
@@ -766,7 +711,6 @@
         targetCtx.drawImage(tempLayerCanvas, 0, 0);
       }
 
-      // Logos y textos encima
       for (const item of items) {
         const mask = item.zone !== 'all' ? zoneMasks[item.zone] : null;
         if (mask) {
@@ -783,7 +727,6 @@
       }
 
       if (includeGuide) {
-        // Resaltado naranja Scudo Pro sobre la pieza seleccionada (solo en el editor 2D)
         if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
           targetCtx.save();
           targetCtx.globalAlpha = 0.24;
@@ -819,11 +762,7 @@
       const box = document.getElementById('transform-controls');
       const textBox = document.getElementById('text-edit-box');
       const item = items.find((l) => l.id === selectedId);
-      if (!item) {
-        empty.style.display = 'block';
-        box.style.display = 'none';
-        return;
-      }
+      if (!item) { empty.style.display = 'block'; box.style.display = 'none'; return; }
       empty.style.display = 'none';
       box.style.display = 'block';
       document.getElementById('layer-scale').value = item.scale;
@@ -839,76 +778,4 @@
     }
 
     document.querySelectorAll('.zone-btn').forEach((btn) => {
-      btn.addEventListener('click', () => selectZone(btn.dataset.zone));
-    });
-
-    function getCanvasCoords(e) {
-      const rect = uvCanvas.getBoundingClientRect();
-      return {
-        x: (e.clientX - rect.left) * (uvCanvas.width / rect.width),
-        y: (e.clientY - rect.top) * (uvCanvas.height / rect.height),
-      };
-    }
-
-    uvCanvas.addEventListener('pointerdown', (e) => {
-      const pos = getCanvasCoords(e);
-      dragMoved = false;
-
-      // 1. Primero revisa si hiciste clic sobre un logo/texto para arrastrarlo
-      for (let i = items.length - 1; i >= 0; i--) {
-        const l = items[i];
-        const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
-        if (Math.hypot(pos.x - l.x, pos.y - l.y) <= Math.max(r, 120)) {
-          selectedId = l.id;
-          dragging = true;
-          dragOffset = { x: pos.x - l.x, y: pos.y - l.y };
-          uvCanvas.setPointerCapture(e.pointerId);
-          if (l.zone && l.zone !== 'all') selectZone(l.zone);
-          syncTransformPanel();
-          return;
-        }
-      }
-
-      // 2. Si hiciste clic sobre la forma del molde, selecciona y resalta esa pieza
-      const clickedZone = hitTestZone(pos.x, pos.y);
-      if (clickedZone) {
-        selectZone(clickedZone);
-        return;
-      }
-
-      // 3. Si hiciste clic fuera de los moldes, vuelve a 'Todo'
-      selectZone('all');
-    });
-
-    uvCanvas.addEventListener('pointermove', (e) => {
-      if (!dragging || !selectedId) return;
-      const pos = getCanvasCoords(e);
-      const l = items.find((x) => x.id === selectedId);
-      if (!l) return;
-      l.x = pos.x - dragOffset.x;
-      l.y = pos.y - dragOffset.y;
-      dragMoved = true;
-      renderUV();
-    });
-
-    uvCanvas.addEventListener('pointerup', () => {
-      if (dragging && dragMoved) pushHistory();
-      dragging = false;
-    });
-
-    function getSpawnCenter(zoneKey) {
-      if (zoneKey !== 'all' && zoneMasks[zoneKey]) {
-        return { x: zoneMasks[zoneKey].cx, y: zoneMasks[zoneKey].cy, w: zoneMasks[zoneKey].w, h: zoneMasks[zoneKey].h };
-      }
-      return { x: SIZE / 2, y: SIZE / 2, w: SIZE * 0.5, h: SIZE * 0.5 };
-    }
-
-    document.getElementById('img-layer-input').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => {
-        const sp = getSpawnCenter(activeZone);
-        const fitScale = Math.min((sp.w * 0.85) / img.width, (sp.h * 0.85) / img.height, 1.5);
-        const item = {
-          id: Date.now(), type:
+      btn.addEventListener('click', () => selectZone
