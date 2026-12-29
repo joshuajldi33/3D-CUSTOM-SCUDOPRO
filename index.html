@@ -14,13 +14,15 @@
   </script>
   <style>
     :root {
-      --bg: #0d1015;
-      --panel: #141820;
-      --panel-2: #191e28;
-      --border: #252b36;
-      --text: #eef1f6;
-      --muted: #8b94a7;
-      --accent: #00b4ff;
+      --bg: #0f1113;
+      --panel: #16181c;
+      --panel-2: #1f2228;
+      --border: #2c313a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #ff6b00;       /* Naranja Scudo Pro */
+      --accent-hover: #ff852d;
+      --graphite: #1f2429;     /* Gris grafito oscuro */
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,18 +50,26 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      background: #11151c;
+      padding: 10px 14px;
+      background: #111316;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
     .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 0.92rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      font-weight: 800;
+      letter-spacing: 0.03em;
       white-space: nowrap;
     }
-    .brand span { color: var(--accent); }
+    .brand img {
+      height: 28px;
+      width: auto;
+      display: block;
+    }
+    .brand .fallback-text span { color: var(--accent); }
     .tools-row {
       display: flex;
       align-items: center;
@@ -74,11 +84,11 @@
       justify-content: center;
       padding: 14px;
       overflow: hidden;
-      background-color: #181c24;
-      background-image: linear-gradient(45deg, #202530 25%, transparent 25%),
-                        linear-gradient(-45deg, #202530 25%, transparent 25%),
-                        linear-gradient(45deg, transparent 75%, #202530 75%),
-                        linear-gradient(-45deg, transparent 75%, #202530 75%);
+      background-color: #181a1f;
+      background-image: linear-gradient(45deg, #20232a 25%, transparent 25%),
+                        linear-gradient(-45deg, #20232a 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #20232a 75%),
+                        linear-gradient(-45deg, transparent 75%, #20232a 75%);
       background-size: 18px 18px;
       background-position: 0 0, 0 9px, 9px -9px, -9px 0px;
     }
@@ -86,9 +96,9 @@
       max-width: 100%;
       max-height: 100%;
       aspect-ratio: 1 / 1;
-      background: #ffffff;
+      background: var(--graphite);
       border: 1px solid var(--border);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
       cursor: grab;
       touch-action: none;
     }
@@ -99,7 +109,7 @@
       grid-template-columns: 1fr 1.15fr;
       gap: 10px;
       padding: 10px 12px;
-      background: #11151c;
+      background: #111316;
       border-top: 1px solid var(--border);
       max-height: 190px;
       overflow-y: auto;
@@ -119,11 +129,11 @@
       margin-bottom: 6px;
     }
 
-    /* COLUMNA DERECHA: MODELADO 3D */
+    /* COLUMNA DERECHA: MODELADO 3D CON DEGRADADO BLANCO/GRIS CLARO */
     #right-col {
       position: relative;
       height: 100vh;
-      background: radial-gradient(circle at 50% 40%, #1d2432 0%, #0d1015 80%);
+      background: radial-gradient(circle at 50% 38%, #ffffff 0%, #eaedf1 52%, #cfd5de 100%);
       overflow: hidden;
     }
     #right-col canvas { display: block; width: 100%; height: 100%; }
@@ -143,12 +153,13 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: rgba(17, 21, 28, 0.82);
+      background: rgba(22, 24, 28, 0.88);
       border: 1px solid var(--border);
       padding: 6px 10px;
       border-radius: 8px;
       backdrop-filter: blur(6px);
       font-size: 0.76rem;
+      color: var(--text);
     }
     .cam-bar {
       position: absolute;
@@ -156,12 +167,13 @@
       transform: translateX(-50%);
       display: flex;
       gap: 6px;
-      background: rgba(17, 21, 28, 0.85);
+      background: rgba(22, 24, 28, 0.9);
       border: 1px solid var(--border);
       padding: 6px;
       border-radius: 10px;
       backdrop-filter: blur(6px);
       z-index: 10;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
     }
 
     #overlay {
@@ -171,7 +183,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(13, 16, 21, 0.9);
+      background: rgba(240, 242, 245, 0.92);
+      color: #16181c;
       z-index: 20;
       gap: 10px;
       text-align: center;
@@ -180,7 +193,7 @@
     #overlay.hidden { display: none; }
     .spinner {
       width: 32px; height: 32px;
-      border: 3px solid var(--border);
+      border: 3px solid #d1d5db;
       border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -188,9 +201,9 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .btn {
-      background: #202633;
+      background: #23272f;
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid #343a46;
       padding: 6px 10px;
       border-radius: 7px;
       cursor: pointer;
@@ -205,10 +218,11 @@
     .btn:hover { border-color: var(--accent); }
     .btn-primary {
       background: var(--accent);
-      color: #061018;
+      color: #ffffff;
       border: none;
       font-weight: 600;
     }
+    .btn-primary:hover { background: var(--accent-hover); }
     .btn-danger {
       background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
@@ -227,7 +241,7 @@
     input[type="color"] { width: 26px; height: 22px; border: none; background: none; cursor: pointer; }
     input[type="text"] {
       width: 100%;
-      background: #0d1015;
+      background: #111316;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -242,14 +256,14 @@
       padding: 5px 7px;
       border-radius: 6px;
       border: 1px solid transparent;
-      background: #131720;
+      background: #16181c;
       margin-bottom: 4px;
       font-size: 0.75rem;
       cursor: pointer;
     }
     .layer-item.active {
       border-color: var(--accent);
-      background: rgba(0, 180, 255, 0.1);
+      background: rgba(255, 107, 0, 0.14);
     }
     .layer-name {
       flex: 1;
@@ -265,7 +279,11 @@
   <!-- COLUMNA IZQUIERDA: MOLDES / EDITOR 2D -->
   <section id="left-col">
     <div class="toolbar">
-      <div class="brand">SCUDO PRO <span>MOLDES 2D</span></div>
+      <div class="brand">
+        <img id="brand-logo" src="./logo-scudo-pro.svg" alt="Scudo Pro"
+             onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
+        <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
+      </div>
       <div class="tools-row">
         <label class="btn btn-primary" style="cursor:pointer;">
           + Logo / Arte
@@ -274,7 +292,7 @@
         <button class="btn" id="btn-add-text">+ Texto</button>
         <div class="pill-group" style="padding:3px 8px;">
           <span>Tela</span>
-          <input type="color" id="base-color" value="#1e293b" title="Color base de tela" />
+          <input type="color" id="base-color" value="#1f2429" title="Color base de tela" />
         </div>
       </div>
     </div>
@@ -338,7 +356,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub">Conectando con tu repositorio</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Conectando con tu repositorio</div>
     </div>
 
     <div class="cam-bar">
@@ -358,21 +376,20 @@
 
     const PRIMARY_URL = './PRO%20JERSEY.glb';
     const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
-    const GUIDE_URL = './guia-moldes.png'; // Sube tu PNG transparente con este nombre al repo
+    const GUIDE_URL = './guia-moldes.png';
 
     // ===== 1. EDITOR 2D UV (IZQUIERDA) =====
     const uvCanvas = document.getElementById('uv-canvas');
     const ctx = uvCanvas.getContext('2d');
     const SIZE = uvCanvas.width;
 
-    let baseColor = '#1e293b';
+    let baseColor = '#1f2429'; // Gris grafito oscuro
     let guideImage = null;
     let layers = [];
     let selectedId = null;
     let dragging = false;
     let dragOffset = { x: 0, y: 0 };
 
-    // Intentar cargar automáticamente la guía de moldes del repositorio
     const autoGuide = new Image();
     autoGuide.crossOrigin = 'anonymous';
     autoGuide.onload = () => {
@@ -381,7 +398,6 @@
     };
     autoGuide.src = GUIDE_URL;
 
-    // Textura 3D (limpia, sin líneas guía)
     const texCanvas = document.createElement('canvas');
     texCanvas.width = SIZE;
     texCanvas.height = SIZE;
@@ -419,16 +435,14 @@
 
       if (includeGuide && guideImage) {
         targetCtx.save();
-        targetCtx.globalAlpha = 0.5;
+        targetCtx.globalAlpha = 0.55;
         targetCtx.drawImage(guideImage, 0, 0, SIZE, SIZE);
         targetCtx.restore();
       }
     }
 
     function renderUV() {
-      // 1) Dibuja en el panel izquierdo (con la guía de moldes visible)
       drawDesign(ctx, true);
-      // 2) Dibuja la textura limpia para el modelo 3D (sin guía)
       drawDesign(texCtx, false);
       canvasTexture.needsUpdate = true;
     }
@@ -621,7 +635,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.05;
     viewport.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -634,7 +648,7 @@
     keyLight.position.set(3, 5, 4);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x9bd2ff, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xe5e7eb, 0.65);
     rimLight.position.set(-3, 2, -4);
     scene.add(rimLight);
 
@@ -674,11 +688,10 @@
         if (name.includes('TELA')) {
           obj.material.map = canvasTexture;
           obj.material.color.set(0xffffff);
-          obj.material.roughness = 0.60; // 40% de brillo suave
+          obj.material.roughness = 0.60; // 40% brillo suave
           obj.material.metalness = 0.0;
           obj.material.needsUpdate = true;
         } else if (name.includes('COSTURA')) {
-          // Costuras semitransparentes que se integran al color del diseño debajo
           obj.material.color.set('#ffffff');
           obj.material.transparent = true;
           obj.material.opacity = 0.28;
