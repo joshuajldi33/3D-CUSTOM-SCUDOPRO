@@ -72,6 +72,7 @@
 
     /* BARRA DE MENÚ TIPO SOFTWARE */
     .menu-bar {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -79,6 +80,7 @@
       background: #14171c;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
+      z-index: 30;
     }
     .menu-sep {
       width: 1px;
@@ -86,6 +88,72 @@
       background: var(--border);
       margin: 0 2px;
     }
+
+    /* POPOVER DE PATRONES GRÁFICOS */
+    .patterns-wrap { position: relative; }
+    .patterns-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 286px;
+      background: #181b21;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      z-index: 50;
+    }
+    .patterns-popover.open { display: block; }
+    .patterns-popover h4 {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .pat-btn {
+      background: #22262e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 0.72rem;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pat-btn:hover { border-color: #4b5563; }
+    .pat-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 107, 0, 0.16);
+      color: #ff9c54;
+      font-weight: 600;
+    }
+    .pat-colors-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .pat-color-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: #111316;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+    .pat-color-slot input[type="color"] { width: 32px; height: 22px; }
 
     /* CUERPO DEL EDITOR: BARRA LATERAL IZQUIERDA + LIENZO */
     .editor-body {
@@ -383,8 +451,31 @@
       <button class="btn" id="btn-add-text">+ Texto</button>
       <div class="menu-sep"></div>
       <div class="pill-group" style="padding:3px 8px;" title="Cambia el color solo de los moldes en 'Todo' o solo el panel seleccionado">
-        <span id="color-label">Tela: Todo</span>
+        <span id="color-label">Pintar color: Todo</span>
         <input type="color" id="base-color" value="#1f2429" />
+      </div>
+
+      <!-- BOTÓN Y PANEL DE 5 PATRONES GRÁFICOS -->
+      <div class="patterns-wrap">
+        <button class="btn" id="btn-patterns-toggle">Patrones ▾</button>
+        <div class="patterns-popover" id="patterns-popover">
+          <h4 id="patterns-target-title">Patrón gráfico — Todo</h4>
+          <div class="pattern-grid">
+            <button class="pat-btn active" data-pattern="none">Sin patrón</button>
+            <button class="pat-btn" data-pattern="diagonales">1. Diagonales Speed</button>
+            <button class="pat-btn" data-pattern="hex">2. Geométrico Hex</button>
+            <button class="pat-btn" data-pattern="ondas">3. Ondas Topo</button>
+            <button class="pat-btn" data-pattern="racing">4. Franjas Racing</button>
+            <button class="pat-btn" data-pattern="aero">5. Fragmentos Aero</button>
+          </div>
+          <h4>4 Colores del patrón</h4>
+          <div class="pat-colors-grid">
+            <label class="pat-color-slot"><span>C1</span><input type="color" id="pat-c1" value="#1f2429" /></label>
+            <label class="pat-color-slot"><span>C2</span><input type="color" id="pat-c2" value="#ff6b00" /></label>
+            <label class="pat-color-slot"><span>C3</span><input type="color" id="pat-c3" value="#ffffff" /></label>
+            <label class="pat-color-slot"><span>C4</span><input type="color" id="pat-c4" value="#3b4252" /></label>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -520,7 +611,7 @@
       const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
       const GUIDE_URL = './guia-moldes.png';
       const MASK_URL = './mascara-zonas.png';
-      const OUTSIDE_BG_COLOR = '#cfd4dc'; // Gris claro para el área fuera de los moldes
+      const OUTSIDE_BG_COLOR = '#cfd4dc';
 
       let currentRoot = null;
       let modelCenter = new THREE.Vector3();
@@ -572,13 +663,20 @@
       };
 
       const zoneMasks = {};
-      let allZonesMaskCanvas = null; // Silueta combinada de los 14 moldes
+      let allZonesMaskCanvas = null;
       let maskRawCtx = null;
       const maskStatus = document.getElementById('mask-status');
 
       let activeZone = 'all';
       let baseColor = '#1f2429';
       let zoneColors = {};
+
+      // Estado de patrones gráficos (4 colores por patrón)
+      const DEFAULT_PAT_COLORS = ['#1f2429', '#ff6b00', '#ffffff', '#3b4252'];
+      let basePattern = 'none';
+      let basePatternColors = [...DEFAULT_PAT_COLORS];
+      let zonePatterns = {}; // { [zoneKey]: { type: 'diagonales', colors: [c1, c2, c3, c4] } }
+
       let guideImage = null;
       let items = [];
       let selectedId = null;
@@ -594,9 +692,26 @@
       const btnRedo = document.getElementById('btn-redo');
       const colorInput = document.getElementById('base-color');
       const colorLabel = document.getElementById('color-label');
+      const btnPatternsToggle = document.getElementById('btn-patterns-toggle');
+      const patternsPopover = document.getElementById('patterns-popover');
+      const patternsTargetTitle = document.getElementById('patterns-target-title');
+      const patColorInputs = [
+        document.getElementById('pat-c1'),
+        document.getElementById('pat-c2'),
+        document.getElementById('pat-c3'),
+        document.getElementById('pat-c4')
+      ];
 
       function cloneItems(arr) {
         return arr.map((it) => ({ ...it }));
+      }
+
+      function cloneZonePatterns(obj) {
+        const out = {};
+        for (const [k, v] of Object.entries(obj)) {
+          out[k] = { type: v.type, colors: [...v.colors] };
+        }
+        return out;
       }
 
       function updateHistoryButtons() {
@@ -608,6 +723,9 @@
         const snapshot = {
           baseColor,
           zoneColors: { ...zoneColors },
+          basePattern,
+          basePatternColors: [...basePatternColors],
+          zonePatterns: cloneZonePatterns(zonePatterns),
           items: cloneItems(items),
           selectedId
         };
@@ -624,9 +742,13 @@
         historyIndex = idx;
         baseColor = snap.baseColor;
         zoneColors = { ...snap.zoneColors };
+        basePattern = snap.basePattern || 'none';
+        basePatternColors = snap.basePatternColors ? [...snap.basePatternColors] : [...DEFAULT_PAT_COLORS];
+        zonePatterns = snap.zonePatterns ? cloneZonePatterns(snap.zonePatterns) : {};
         items = cloneItems(snap.items);
         selectedId = snap.selectedId;
         syncColorPickerUI();
+        syncPatternUI();
         syncTransformPanel();
         updateHistoryButtons();
         renderUV();
@@ -637,8 +759,27 @@
 
       function syncColorPickerUI() {
         const label = ZONE_LABELS[activeZone] || activeZone;
-        colorLabel.textContent = activeZone === 'all' ? 'Tela: Todo' : `Tela: ${label}`;
+        colorLabel.textContent = activeZone === 'all' ? 'Pintar color: Todo' : `Pintar color: ${label}`;
         colorInput.value = activeZone === 'all' ? baseColor : (zoneColors[activeZone] || baseColor);
+      }
+
+      function getCurrentPatternConfig() {
+        if (activeZone === 'all') {
+          return { type: basePattern, colors: basePatternColors };
+        }
+        return zonePatterns[activeZone] || { type: 'none', colors: [...basePatternColors] };
+      }
+
+      function syncPatternUI() {
+        const label = ZONE_LABELS[activeZone] || activeZone;
+        patternsTargetTitle.textContent = `Patrón gráfico — ${label}`;
+        const cfg = getCurrentPatternConfig();
+        document.querySelectorAll('.pat-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.pattern === cfg.type);
+        });
+        patColorInputs.forEach((inp, i) => {
+          inp.value = cfg.colors[i] || DEFAULT_PAT_COLORS[i];
+        });
       }
 
       function selectZone(zoneKey) {
@@ -649,7 +790,158 @@
           if (isMatch) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
         syncColorPickerUI();
+        syncPatternUI();
         renderUV();
+      }
+
+      // Abrir/cerrar popover de patrones
+      btnPatternsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        patternsPopover.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.patterns-wrap')) {
+          patternsPopover.classList.remove('open');
+        }
+      });
+
+      document.querySelectorAll('.pat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.pattern;
+          if (activeZone === 'all') {
+            basePattern = type;
+          } else {
+            if (type === 'none') {
+              delete zonePatterns[activeZone];
+            } else {
+              const prev = zonePatterns[activeZone];
+              zonePatterns[activeZone] = {
+                type,
+                colors: prev ? [...prev.colors] : [...basePatternColors]
+              };
+            }
+          }
+          syncPatternUI();
+          renderUV();
+          pushHistory();
+        });
+      });
+
+      patColorInputs.forEach((inp, idx) => {
+        inp.addEventListener('input', () => {
+          if (activeZone === 'all') {
+            basePatternColors[idx] = inp.value;
+          } else {
+            if (!zonePatterns[activeZone]) {
+              zonePatterns[activeZone] = { type: 'diagonales', colors: [...basePatternColors] };
+            }
+            zonePatterns[activeZone].colors[idx] = inp.value;
+          }
+          syncPatternUI();
+          renderUV();
+        });
+        inp.addEventListener('change', () => pushHistory());
+      });
+
+      // ===== 5 PATRONES GRÁFICOS VECTORIALES (4 COLORES) =====
+      function drawPattern(targetCtx, type, colors) {
+        const [c1, c2, c3, c4] = colors;
+        targetCtx.save();
+        targetCtx.fillStyle = c1;
+        targetCtx.fillRect(0, 0, SIZE, SIZE);
+
+        if (type === 'diagonales') {
+          targetCtx.translate(SIZE / 2, SIZE / 2);
+          targetCtx.rotate(-0.48);
+          for (let x = -SIZE * 1.4; x < SIZE * 1.4; x += 180) {
+            targetCtx.fillStyle = c4;
+            targetCtx.fillRect(x, -SIZE * 1.5, 90, SIZE * 3);
+            targetCtx.fillStyle = c2;
+            targetCtx.fillRect(x + 90, -SIZE * 1.5, 36, SIZE * 3);
+            targetCtx.fillStyle = c3;
+            targetCtx.fillRect(x + 126, -SIZE * 1.5, 16, SIZE * 3);
+          }
+        } else if (type === 'hex') {
+          const r = 92;
+          const dx = r * 1.5;
+          const dy = r * Math.sqrt(3);
+          for (let row = -1; row < Math.ceil(SIZE / dy) + 2; row++) {
+            for (let col = -1; col < Math.ceil(SIZE / dx) + 2; col++) {
+              const cx = col * dx;
+              const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+              const pick = (Math.abs(row * 3 + col * 5)) % 4;
+              targetCtx.beginPath();
+              for (let k = 0; k < 6; k++) {
+                const ang = (Math.PI / 3) * k;
+                const px = cx + r * 0.92 * Math.cos(ang);
+                const py = cy + r * 0.92 * Math.sin(ang);
+                if (k === 0) targetCtx.moveTo(px, py);
+                else targetCtx.lineTo(px, py);
+              }
+              targetCtx.closePath();
+              targetCtx.fillStyle = pick === 0 ? c4 : (pick === 1 ? c2 : c1);
+              targetCtx.fill();
+              targetCtx.lineWidth = 6;
+              targetCtx.strokeStyle = pick === 2 ? c3 : c4;
+              targetCtx.stroke();
+            }
+          }
+        } else if (type === 'ondas') {
+          targetCtx.lineCap = 'round';
+          for (let y = -120; y < SIZE + 160; y += 72) {
+            const idx = Math.abs(Math.floor(y / 72)) % 3;
+            targetCtx.beginPath();
+            for (let x = 0; x <= SIZE; x += 24) {
+              const wy = y + Math.sin(x * 0.008 + y * 0.015) * 44 + Math.cos(x * 0.016) * 18;
+              if (x === 0) targetCtx.moveTo(x, wy);
+              else targetCtx.lineTo(x, wy);
+            }
+            targetCtx.lineWidth = idx === 1 ? 22 : 12;
+            targetCtx.strokeStyle = idx === 0 ? c4 : (idx === 1 ? c2 : c3);
+            targetCtx.stroke();
+          }
+        } else if (type === 'racing') {
+          const bands = [
+            { y: 0.14, h: 0.04, c: c4 },
+            { y: 0.19, h: 0.09, c: c2 },
+            { y: 0.29, h: 0.025, c: c3 },
+            { y: 0.50, h: 0.06, c: c4 },
+            { y: 0.57, h: 0.03, c: c2 },
+            { y: 0.78, h: 0.022, c: c3 },
+            { y: 0.81, h: 0.07, c: c2 }
+          ];
+          for (const b of bands) {
+            targetCtx.fillStyle = b.c;
+            targetCtx.fillRect(0, b.y * SIZE, SIZE, b.h * SIZE);
+          }
+        } else if (type === 'aero') {
+          const palette = [c2, c3, c4, c1];
+          let seed = 1337;
+          const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+          };
+          for (let i = 0; i < 64; i++) {
+            const px = rand() * SIZE;
+            const py = rand() * SIZE;
+            const w = 140 + rand() * 320;
+            const h = 45 + rand() * 140;
+            const ang = (rand() > 0.5 ? -0.35 : 0.35) + (rand() - 0.5) * 0.2;
+            targetCtx.save();
+            targetCtx.translate(px, py);
+            targetCtx.rotate(ang);
+            targetCtx.fillStyle = palette[i % 4];
+            targetCtx.beginPath();
+            targetCtx.moveTo(-w / 2, -h / 2);
+            targetCtx.lineTo(w / 2, -h * 0.2);
+            targetCtx.lineTo(w * 0.35, h / 2);
+            targetCtx.lineTo(-w * 0.4, h * 0.35);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.restore();
+          }
+        }
+        targetCtx.restore();
       }
 
       function findNearestZone(r, g, b) {
@@ -692,7 +984,6 @@
           maskRawCtx = mCtx;
           const srcData = mCtx.getImageData(0, 0, SIZE, SIZE).data;
 
-          // Máscara combinada de TODOS los moldes
           const allCanvas = document.createElement('canvas');
           allCanvas.width = SIZE;
           allCanvas.height = SIZE;
@@ -753,6 +1044,8 @@
             zoneMasks[key] = {
               canvas: zCanvas,
               highlight: hlCanvas,
+              minX: b.minX,
+              minY: b.minY,
               cx: (b.minX + b.maxX) / 2,
               cy: (b.minY + b.maxY) / 2,
               w: Math.max(80, b.maxX - b.minX),
@@ -814,15 +1107,19 @@
       function drawDesign(targetCtx, includeGuide) {
         targetCtx.clearRect(0, 0, SIZE, SIZE);
 
-        // 1. Fondo gris claro para todo el cuadrado (mantiene definida la silueta de los moldes)
+        // 1. Fondo gris claro fuera de los moldes
         targetCtx.fillStyle = includeGuide ? OUTSIDE_BG_COLOR : baseColor;
         targetCtx.fillRect(0, 0, SIZE, SIZE);
 
-        // 2. En 'Tela: Todo', pintar SOLO dentro de los moldes
+        // 2. Color base o patrón global SOLO dentro de la silueta de los moldes
         if (allZonesMaskCanvas) {
           tempCtx.clearRect(0, 0, SIZE, SIZE);
-          tempCtx.fillStyle = baseColor;
-          tempCtx.fillRect(0, 0, SIZE, SIZE);
+          if (basePattern && basePattern !== 'none') {
+            drawPattern(tempCtx, basePattern, basePatternColors);
+          } else {
+            tempCtx.fillStyle = baseColor;
+            tempCtx.fillRect(0, 0, SIZE, SIZE);
+          }
           tempCtx.save();
           tempCtx.globalCompositeOperation = 'destination-in';
           tempCtx.drawImage(allZonesMaskCanvas, 0, 0);
@@ -847,7 +1144,20 @@
           targetCtx.drawImage(tempLayerCanvas, 0, 0);
         }
 
-        // 4. Imágenes y textos recortados estrictamente dentro de su molde (o silueta de todos si es 'all')
+        // 4. Patrón independiente por panel
+        for (const [zoneKey, pat] of Object.entries(zonePatterns)) {
+          const mask = zoneMasks[zoneKey];
+          if (!mask || !pat || pat.type === 'none') continue;
+          tempCtx.clearRect(0, 0, SIZE, SIZE);
+          drawPattern(tempCtx, pat.type, pat.colors);
+          tempCtx.save();
+          tempCtx.globalCompositeOperation = 'destination-in';
+          tempCtx.drawImage(mask.canvas, 0, 0);
+          tempCtx.restore();
+          targetCtx.drawImage(tempLayerCanvas, 0, 0);
+        }
+
+        // 5. Imágenes y textos recortados estrictamente dentro de su molde
         for (const item of items) {
           const clipCanvas = (item.zone && item.zone !== 'all' && zoneMasks[item.zone])
             ? zoneMasks[item.zone].canvas
@@ -866,7 +1176,7 @@
           }
         }
 
-        // 5. Resaltado naranja y guía de líneas en el editor 2D
+        // 6. Resaltado naranja y guía de líneas en el editor 2D
         if (includeGuide) {
           if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
             targetCtx.save();
@@ -883,11 +1193,27 @@
         }
       }
 
+      // Desenfoque basado SOLO en el molde del FRENTE
       function updateBlurredBackground() {
         if (!bgBlurCtx || !bgBlurCanvas) return;
         try {
           bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-          bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          const fMask = zoneMasks.frente;
+          if (fMask) {
+            bgBlurCtx.drawImage(
+              texCanvas,
+              fMask.minX,
+              fMask.minY,
+              fMask.w,
+              fMask.h,
+              0,
+              0,
+              bgBlurCanvas.width,
+              bgBlurCanvas.height
+            );
+          } else {
+            bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
+          }
         } catch (e) {}
       }
 
@@ -1048,8 +1374,14 @@
       });
 
       colorInput.addEventListener('input', (e) => {
-        if (activeZone === 'all') baseColor = e.target.value;
-        else zoneColors[activeZone] = e.target.value;
+        if (activeZone === 'all') {
+          baseColor = e.target.value;
+          basePattern = 'none';
+        } else {
+          zoneColors[activeZone] = e.target.value;
+          delete zonePatterns[activeZone];
+        }
+        syncPatternUI();
         renderUV();
       });
       colorInput.addEventListener('change', () => pushHistory());
@@ -1153,102 +1485,4 @@
       });
 
       function fitCamera(view = 'front') {
-        const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
-        const dist = maxDim * 1.75;
-        controls.target.copy(modelCenter);
-        if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
-        else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
-        else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
-        camera.lookAt(modelCenter);
-        controls.update();
-      }
-
-      const loader = new GLTFLoader();
-
-      function onModelLoaded(gltf) {
-        if (currentRoot) scene.remove(currentRoot);
-        currentRoot = gltf.scene;
-        scene.add(currentRoot);
-
-        const box = new THREE.Box3().setFromObject(currentRoot);
-        box.getSize(modelSize);
-        box.getCenter(modelCenter);
-        currentRoot.position.sub(modelCenter);
-        modelCenter.set(0, 0, 0);
-        fitCamera('front');
-
-        currentRoot.traverse((obj) => {
-          if (!obj.isMesh) return;
-          obj.material = obj.material.clone();
-          const name = (obj.name || obj.parent?.name || '').toUpperCase();
-          if (name.includes('TELA')) {
-            obj.material.map = canvasTexture;
-            obj.material.color.set(0xffffff);
-            obj.material.roughness = 0.60;
-            obj.material.metalness = 0.0;
-            obj.material.needsUpdate = true;
-          } else if (name.includes('COSTURA')) {
-            obj.material.color.set('#000000');
-            obj.material.transparent = true;
-            obj.material.opacity = 0.14;
-            obj.material.roughness = 0.75;
-            obj.material.depthWrite = false;
-            obj.material.needsUpdate = true;
-          } else {
-            obj.material.roughness = 0.45;
-          }
-        });
-
-        renderUV();
-        overlay.classList.add('hidden');
-      }
-
-      function loadFromUrl(url, isFallback = false) {
-        if (statusSub) statusSub.textContent = '3/3 Descargando PRO JERSEY.glb...';
-        loader.load(url, onModelLoaded, undefined, (err) => {
-          if (!isFallback) loadFromUrl(FALLBACK_URL, true);
-          else {
-            spinner.style.display = 'none';
-            statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
-            statusSub.textContent = err?.message || 'Verifica que PRO JERSEY.glb esté en el repositorio.';
-          }
-        });
-      }
-
-      document.querySelectorAll('[data-cam]').forEach((btn) => {
-        btn.addEventListener('click', () => fitCamera(btn.dataset.cam));
-      });
-
-      document.getElementById('btn-shot').addEventListener('click', () => {
-        renderer.render(scene, camera);
-        const a = document.createElement('a');
-        a.download = 'scudo-pro-3d.png';
-        a.href = renderer.domElement.toDataURL('image/png');
-        a.click();
-      });
-
-      window.addEventListener('resize', () => {
-        camera.aspect = threeContainer.clientWidth / threeContainer.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
-      });
-
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-        renderer.render(scene, camera);
-      }
-
-      syncColorPickerUI();
-      pushHistory();
-      renderUV();
-      animate();
-      loadFromUrl(PRIMARY_URL);
-    } catch (err) {
-      if (spinner) spinner.style.display = 'none';
-      if (statusText) statusText.textContent = 'Error al iniciar la app';
-      if (statusSub) statusSub.textContent = err?.message || String(err);
-    }
-  </script>
-</body>
-</html>
+        const maxDim = Math.max(modelSize.
