@@ -134,7 +134,7 @@
     }
     #uv-canvas:active { cursor: grabbing; }
 
-    /* Barra inferior simplificada (sin Capas) */
+    /* Barra inferior simplificada */
     .bottom-dock {
       padding: 10px 14px;
       background: #111316;
@@ -392,7 +392,6 @@
     const ctx = uvCanvas.getContext('2d');
     const SIZE = uvCanvas.width;
 
-    // Zonas de recorte aproximadas (valores normalizados 0–1 sobre 2048x2048)
     const ZONES = {
       all:         { label: 'Todo',       x: 0.00, y: 0.00, w: 1.00, h: 1.00 },
       front:       { label: 'Frente',     x: 0.34, y: 0.14, w: 0.32, h: 0.41 },
@@ -405,7 +404,7 @@
     let activeZone = 'all';
     let baseColor = '#1f2429';
     let guideImage = null;
-    let items = []; // Elementos gráficos y textos (cada uno guarda su zona/máscara)
+    let items = [];
     let selectedId = null;
     let dragging = false;
     let dragOffset = { x: 0, y: 0 };
@@ -444,7 +443,6 @@
       for (const item of items) {
         targetCtx.save();
 
-        // Aplicar máscara de recorte de la zona asignada al elemento
         if (item.zone && item.zone !== 'all' && ZONES[item.zone]) {
           const r = getZoneRect(item.zone);
           targetCtx.beginPath();
@@ -479,7 +477,6 @@
           targetCtx.restore();
         }
 
-        // Resaltar visualmente la máscara de recorte activa (solo en 2D)
         if (activeZone !== 'all' && ZONES[activeZone]) {
           const r = getZoneRect(activeZone);
           targetCtx.save();
@@ -522,7 +519,6 @@
       }
     }
 
-    // Selector de zonas de recorte
     document.querySelectorAll('.zone-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.zone-btn').forEach((b) => b.classList.remove('active'));
@@ -590,4 +586,186 @@
           y: r.y + r.h / 2,
           scale: fitScale, rot: 0, opacity: 1
         };
-        items.push(
+        items.push(item);
+        selectedId = item.id;
+        syncTransformPanel();
+        renderUV();
+      };
+      img.src = URL.createObjectURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-add-text').addEventListener('click', () => {
+      const r = getZoneRect(activeZone);
+      const item = {
+        id: Date.now(), type: 'text', text: 'SCUDO PRO', color: '#ffffff',
+        zone: activeZone,
+        x: r.x + r.w / 2,
+        y: r.y + r.h / 2,
+        scale: activeZone === 'all' ? 1 : 0.7,
+        rot: 0, opacity: 1
+      };
+      items.push(item);
+      selectedId = item.id;
+      syncTransformPanel();
+      renderUV();
+    });
+
+    document.getElementById('base-color').addEventListener('input', (e) => {
+      baseColor = e.target.value;
+      renderUV();
+    });
+
+    document.getElementById('layer-scale').addEventListener('input', (e) => {
+      const l = items.find((x) => x.id === selectedId);
+      if (l) { l.scale = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-rot').addEventListener('input', (e) => {
+      const l = items.find((x) => x.id === selectedId);
+      if (l) { l.rot = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-opacity').addEventListener('input', (e) => {
+      const l = items.find((x) => x.id === selectedId);
+      if (l) { l.opacity = parseFloat(e.target.value); renderUV(); }
+    });
+    document.getElementById('layer-text-input').addEventListener('input', (e) => {
+      const l = items.find((x) => x.id === selectedId);
+      if (l) { l.text = e.target.value; renderUV(); }
+    });
+    document.getElementById('layer-text-color').addEventListener('input', (e) => {
+      const l = items.find((x) => x.id === selectedId);
+      if (l) { l.color = e.target.value; renderUV(); }
+    });
+    document.getElementById('btn-layer-del').addEventListener('click', () => {
+      items = items.filter((x) => x.id !== selectedId);
+      selectedId = items.length ? items[items.length - 1].id : null;
+      syncTransformPanel();
+      renderUV();
+    });
+
+    // ===== 2. MODELADO 3D (DERECHA) — SIN environmentIntensity =====
+    const viewport = document.getElementById('right-col');
+    const overlay = document.getElementById('overlay');
+    const spinner = document.getElementById('spinner');
+    const statusText = document.getElementById('status-text');
+    const statusSub = document.getElementById('status-sub');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, viewport.clientWidth / viewport.clientHeight, 0.01, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.80; // Evita que los naranjas se quemen
+    viewport.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xe5e7eb, 0.35);
+    rimLight.position.set(-3, 2, -4);
+    scene.add(rimLight);
+
+    let currentRoot = null;
+    let modelCenter = new THREE.Vector3();
+    let modelSize = new THREE.Vector3(1, 1, 1);
+
+    function fitCamera(view = 'front') {
+      const maxDim = Math.max(modelSize.x, modelSize.y, modelSize.z, 0.5);
+      const dist = maxDim * 1.75;
+      controls.target.copy(modelCenter);
+      if (view === 'back') camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - dist);
+      else if (view === 'side') camera.position.set(modelCenter.x + dist, modelCenter.y, modelCenter.z);
+      else camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + dist);
+      camera.lookAt(modelCenter);
+      controls.update();
+    }
+
+    const loader = new GLTFLoader();
+
+    function onModelLoaded(gltf) {
+      if (currentRoot) scene.remove(currentRoot);
+      currentRoot = gltf.scene;
+      scene.add(currentRoot);
+
+      const box = new THREE.Box3().setFromObject(currentRoot);
+      box.getSize(modelSize);
+      box.getCenter(modelCenter);
+      currentRoot.position.sub(modelCenter);
+      modelCenter.set(0, 0, 0);
+      fitCamera('front');
+
+      currentRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.material = obj.material.clone();
+        const name = (obj.name || obj.parent?.name || '').toUpperCase();
+        if (name.includes('TELA')) {
+          obj.material.map = canvasTexture;
+          obj.material.color.set(0xffffff);
+          obj.material.roughness = 0.60; // 40% brillo suave
+          obj.material.metalness = 0.0;
+          obj.material.needsUpdate = true;
+        } else if (name.includes('COSTURA')) {
+          obj.material.color.set('#000000');
+          obj.material.transparent = true;
+          obj.material.opacity = 0.14;
+          obj.material.roughness = 0.75;
+          obj.material.depthWrite = false;
+          obj.material.needsUpdate = true;
+        } else {
+          obj.material.roughness = 0.45;
+        }
+      });
+
+      renderUV();
+      overlay.classList.add('hidden');
+    }
+
+    function loadFromUrl(url, isFallback = false) {
+      loader.load(url, onModelLoaded, undefined, () => {
+        if (!isFallback) loadFromUrl(FALLBACK_URL, true);
+        else {
+          spinner.style.display = 'none';
+          statusText.innerHTML = 'No se pudo cargar <strong>PRO JERSEY.glb</strong>';
+          statusSub.textContent = 'Verifica que PRO JERSEY.glb esté en el repositorio.';
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => fitCamera(btn.dataset.cam));
+    });
+
+    document.getElementById('btn-shot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.download = 'scudo-pro-3d.png';
+      a.href = renderer.domElement.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewport.clientWidth / viewport.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderUV();
+    animate();
+    loadFromUrl(PRIMARY_URL);
+  </script>
+</body>
+</html>
