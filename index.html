@@ -306,7 +306,9 @@
       gap: 5px;
       white-space: nowrap;
     }
-    .btn:hover { border-color: var(--accent); }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-icon { padding: 6px 9px; font-size: 0.9rem; line-height: 1; }
     .btn-primary {
       background: var(--accent);
       color: #ffffff;
@@ -357,14 +359,16 @@
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
       <div class="tools-row">
+        <button class="btn btn-icon" id="btn-undo" title="Deshacer" disabled>↶</button>
+        <button class="btn btn-icon" id="btn-redo" title="Rehacer" disabled>↷</button>
         <label class="btn btn-primary" style="cursor:pointer;">
           + Logo / Arte
           <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
         </label>
         <button class="btn" id="btn-add-text">+ Texto</button>
-        <div class="pill-group" style="padding:3px 8px;">
-          <span>Tela</span>
-          <input type="color" id="base-color" value="#1f2429" title="Color base de la jersey" />
+        <div class="pill-group" style="padding:3px 8px;" title="Cambia el color global en 'Todo' o solo el panel seleccionado">
+          <span id="color-label">Tela: Todo</span>
+          <input type="color" id="base-color" value="#1f2429" />
         </div>
       </div>
     </div>
@@ -395,7 +399,7 @@
     <div class="bottom-dock">
       <div class="dock-box">
         <h3>Elemento Seleccionado</h3>
-        <div id="transform-empty" class="muted">Selecciona una zona arriba, luego sube un logo o agrega texto para editarlo dentro de ese molde.</div>
+        <div id="transform-empty" class="muted">Selecciona una zona arriba para cambiar su color independiente, subir un logo o agregar texto dentro de ese molde.</div>
         <div id="transform-controls" style="display:none;">
           <div id="text-edit-box" style="display:none; margin-bottom:8px;">
             <div class="row">
@@ -425,7 +429,6 @@
 
   <!-- COLUMNA DERECHA: MODELADO 3D -->
   <section id="right-col">
-    <!-- Fondo dinámico desenfocado aislado -->
     <div id="bg-blur-wrap">
       <canvas id="bg-blur-layer" width="256" height="256"></canvas>
     </div>
@@ -475,16 +478,14 @@
     const GUIDE_URL = './guia-moldes.png';
     const MASK_URL = './mascara-zonas.png';
 
-    // ===== 1. EDITOR 2D UV CON MÁSCARAS POR SILUETA EXACTA =====
+    // ===== 1. EDITOR 2D UV CON MÁSCARAS, COLOR POR PANEL E HISTORIAL =====
     const uvCanvas = document.getElementById('uv-canvas');
     const ctx = uvCanvas.getContext('2d');
     const SIZE = uvCanvas.width;
 
-    // Fondo dinámico desenfocado
     const bgBlurCanvas = document.getElementById('bg-blur-layer');
     const bgBlurCtx = bgBlurCanvas ? bgBlurCanvas.getContext('2d') : null;
 
-    // Colores RGB exactos de mascara-zonas.png (14 piezas)
     const ZONE_COLORS = {
       frente:     [255, 0, 0],     // #FF0000
       espalda:    [0, 255, 0],     // #00FF00
@@ -502,8 +503,104 @@
       cogotera:   [255, 0, 128]    // #FF0080
     };
 
+    const ZONE_LABELS = {
+      all: 'Todo',
+      frente: 'Frente',
+      espalda: 'Espalda',
+      bolsillo: 'Bolsillo',
+      mangaDer: 'Manga Der',
+      mangaIzq: 'Manga Izq',
+      punoDer: 'Puño Der',
+      punoIzq: 'Puño Izq',
+      costadoDer: 'Costado Der',
+      costadoIzq: 'Costado Izq',
+      compDer: 'Comp. Der',
+      compIzq: 'Comp. Izq',
+      cuelloInt: 'Cuello Int',
+      cuelloExt: 'Cuello Ext',
+      cogotera: 'Cogotera'
+    };
+
     const zoneMasks = {};
     const maskStatus = document.getElementById('mask-status');
+
+    let activeZone = 'all';
+    let baseColor = '#1f2429';
+    let zoneColors = {}; // Colores independientes por panel: { costadoDer: '#00aa44', ... }
+    let guideImage = null;
+    let items = [];
+    let selectedId = null;
+    let dragging = false;
+    let dragMoved = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    // Historial para Deshacer / Rehacer (flechitas)
+    const MAX_HISTORY = 40;
+    let history = [];
+    let historyIndex = -1;
+
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+    const colorInput = document.getElementById('base-color');
+    const colorLabel = document.getElementById('color-label');
+
+    function cloneItems(arr) {
+      return arr.map((it) => ({ ...it }));
+    }
+
+    function updateHistoryButtons() {
+      btnUndo.disabled = historyIndex <= 0;
+      btnRedo.disabled = historyIndex >= history.length - 1;
+    }
+
+    function pushHistory() {
+      const snapshot = {
+        baseColor,
+        zoneColors: { ...zoneColors },
+        items: cloneItems(items),
+        selectedId
+      };
+      if (historyIndex < history.length - 1) {
+        history = history.slice(0, historyIndex + 1);
+      }
+      history.push(snapshot);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      } else {
+        historyIndex++;
+      }
+      updateHistoryButtons();
+    }
+
+    function restoreHistory(idx) {
+      const snap = history[idx];
+      if (!snap) return;
+      historyIndex = idx;
+      baseColor = snap.baseColor;
+      zoneColors = { ...snap.zoneColors };
+      items = cloneItems(snap.items);
+      selectedId = snap.selectedId;
+      syncColorPickerUI();
+      syncTransformPanel();
+      updateHistoryButtons();
+      renderUV();
+    }
+
+    btnUndo.addEventListener('click', () => {
+      if (historyIndex > 0) restoreHistory(historyIndex - 1);
+    });
+
+    btnRedo.addEventListener('click', () => {
+      if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1);
+    });
+
+    function syncColorPickerUI() {
+      const label = ZONE_LABELS[activeZone] || activeZone;
+      colorLabel.textContent = activeZone === 'all' ? 'Tela: Todo' : `Tela: ${label}`;
+      colorInput.value = activeZone === 'all'
+        ? baseColor
+        : (zoneColors[activeZone] || baseColor);
+    }
 
     const maskImg = new Image();
     maskImg.crossOrigin = 'anonymous';
@@ -567,14 +664,6 @@
     };
     maskImg.src = MASK_URL;
 
-    let activeZone = 'all';
-    let baseColor = '#1f2429';
-    let guideImage = null;
-    let items = [];
-    let selectedId = null;
-    let dragging = false;
-    let dragOffset = { x: 0, y: 0 };
-
     const autoGuide = new Image();
     autoGuide.crossOrigin = 'anonymous';
     autoGuide.onload = () => {
@@ -622,6 +711,21 @@
       targetCtx.fillStyle = baseColor;
       targetCtx.fillRect(0, 0, SIZE, SIZE);
 
+      // Colores independientes por cada panel
+      for (const [zoneKey, color] of Object.entries(zoneColors)) {
+        const mask = zoneMasks[zoneKey];
+        if (!mask || !color) continue;
+        tempCtx.clearRect(0, 0, SIZE, SIZE);
+        tempCtx.fillStyle = color;
+        tempCtx.fillRect(0, 0, SIZE, SIZE);
+        tempCtx.save();
+        tempCtx.globalCompositeOperation = 'destination-in';
+        tempCtx.drawImage(mask.canvas, 0, 0);
+        tempCtx.restore();
+        targetCtx.drawImage(tempLayerCanvas, 0, 0);
+      }
+
+      // Logos y textos encima
       for (const item of items) {
         const mask = item.zone !== 'all' ? zoneMasks[item.zone] : null;
         if (mask) {
@@ -646,7 +750,7 @@
         }
         if (activeZone !== 'all' && zoneMasks[activeZone]) {
           targetCtx.save();
-          targetCtx.globalAlpha = 0.18;
+          targetCtx.globalAlpha = 0.16;
           targetCtx.drawImage(zoneMasks[activeZone].canvas, 0, 0);
           targetCtx.restore();
         }
@@ -658,9 +762,7 @@
       try {
         bgBlurCtx.clearRect(0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
         bgBlurCtx.drawImage(texCanvas, 0, 0, bgBlurCanvas.width, bgBlurCanvas.height);
-      } catch (e) {
-        // Silencioso para no bloquear nunca el render 3D
-      }
+      } catch (e) {}
     }
 
     function renderUV() {
@@ -699,6 +801,7 @@
         document.querySelectorAll('.zone-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         activeZone = btn.dataset.zone;
+        syncColorPickerUI();
         renderUV();
       });
     });
@@ -713,6 +816,7 @@
 
     uvCanvas.addEventListener('pointerdown', (e) => {
       const pos = getCanvasCoords(e);
+      dragMoved = false;
       for (let i = items.length - 1; i >= 0; i--) {
         const l = items[i];
         const r = l.type === 'image' && l.img ? Math.max(l.img.width, l.img.height) * l.scale * 0.55 : 220 * l.scale;
@@ -728,6 +832,7 @@
       const active = items.find((l) => l.id === selectedId);
       if (active) {
         dragging = true;
+        dragMoved = true;
         dragOffset = { x: 0, y: 0 };
         active.x = pos.x;
         active.y = pos.y;
@@ -742,10 +847,14 @@
       if (!l) return;
       l.x = pos.x - dragOffset.x;
       l.y = pos.y - dragOffset.y;
+      dragMoved = true;
       renderUV();
     });
 
-    uvCanvas.addEventListener('pointerup', () => { dragging = false; });
+    uvCanvas.addEventListener('pointerup', () => {
+      if (dragging && dragMoved) pushHistory();
+      dragging = false;
+    });
 
     function getSpawnCenter(zoneKey) {
       if (zoneKey !== 'all' && zoneMasks[zoneKey]) {
@@ -771,6 +880,7 @@
         selectedId = item.id;
         syncTransformPanel();
         renderUV();
+        pushHistory();
       };
       img.src = URL.createObjectURL(file);
       e.target.value = '';
@@ -789,38 +899,56 @@
       selectedId = item.id;
       syncTransformPanel();
       renderUV();
+      pushHistory();
     });
 
-    document.getElementById('base-color').addEventListener('input', (e) => {
-      baseColor = e.target.value;
+    // Color global (en 'Todo') o por panel individual
+    colorInput.addEventListener('input', (e) => {
+      if (activeZone === 'all') {
+        baseColor = e.target.value;
+      } else {
+        zoneColors[activeZone] = e.target.value;
+      }
       renderUV();
     });
+    colorInput.addEventListener('change', () => pushHistory());
 
     document.getElementById('layer-scale').addEventListener('input', (e) => {
       const l = items.find((x) => x.id === selectedId);
       if (l) { l.scale = parseFloat(e.target.value); renderUV(); }
     });
+    document.getElementById('layer-scale').addEventListener('change', () => pushHistory());
+
     document.getElementById('layer-rot').addEventListener('input', (e) => {
       const l = items.find((x) => x.id === selectedId);
       if (l) { l.rot = parseFloat(e.target.value); renderUV(); }
     });
+    document.getElementById('layer-rot').addEventListener('change', () => pushHistory());
+
     document.getElementById('layer-opacity').addEventListener('input', (e) => {
       const l = items.find((x) => x.id === selectedId);
       if (l) { l.opacity = parseFloat(e.target.value); renderUV(); }
     });
+    document.getElementById('layer-opacity').addEventListener('change', () => pushHistory());
+
     document.getElementById('layer-text-input').addEventListener('input', (e) => {
       const l = items.find((x) => x.id === selectedId);
       if (l) { l.text = e.target.value; renderUV(); }
     });
+    document.getElementById('layer-text-input').addEventListener('change', () => pushHistory());
+
     document.getElementById('layer-text-color').addEventListener('input', (e) => {
       const l = items.find((x) => x.id === selectedId);
       if (l) { l.color = e.target.value; renderUV(); }
     });
+    document.getElementById('layer-text-color').addEventListener('change', () => pushHistory());
+
     document.getElementById('btn-layer-del').addEventListener('click', () => {
       items = items.filter((x) => x.id !== selectedId);
       selectedId = items.length ? items[items.length - 1].id : null;
       syncTransformPanel();
       renderUV();
+      pushHistory();
     });
 
     // ===== 2. MODELADO 3D — CONTENEDOR AISLADO =====
@@ -842,7 +970,6 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
 
-    // Valores base calibrados (tu antiguo 220% ahora es el nuevo 100%)
     const BASE_AMBIENT = 2.30;
     const BASE_DIRECT = 1.65;
 
@@ -960,6 +1087,8 @@
       renderer.render(scene, camera);
     }
 
+    syncColorPickerUI();
+    pushHistory(); // Estado inicial para poder volver atrás
     renderUV();
     animate();
     loadFromUrl(PRIMARY_URL);
