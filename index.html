@@ -1499,12 +1499,16 @@
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+      // Color fiel al 2D (sin filtros que alteren los tonos del cliente)
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMapping = THREE.NoToneMapping;
       renderer.toneMappingExposure = 1.0;
+      // Sombras suaves activadas
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       threeContainer.appendChild(renderer.domElement);
 
-      // Entorno de estudio 360° para que los brillos de la licra se vean al rotar
+      // Entorno de estudio 360° para reflejos sutiles en la tela
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
       const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environment = envTex;
@@ -1512,25 +1516,30 @@
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
 
-      // Iluminación de estudio: menos luz plana, más contraste direccional
-      const BASE_AMBIENT = 0.45;
-      const BASE_KEY = 2.20;
-      const BASE_FILL = 0.90;
-      const BASE_RIM = 1.60;
+      // Iluminación de estudio de 3 puntos (Key, Fill, Rim)
+      const BASE_AMBIENT = 0.35;
+      const BASE_KEY = 1.35;
+      const BASE_FILL = 0.45;
+      const BASE_RIM = 0.85;
 
       const ambientLight = new THREE.AmbientLight(0xffffff, BASE_AMBIENT);
       scene.add(ambientLight);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, BASE_KEY);
-      keyLight.position.set(2.5, 4.5, 4.5);
+      keyLight.position.set(2.5, 4.0, 3.0);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.02;
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xeef3ff, BASE_FILL);
-      fillLight.position.set(-3.5, 2.0, 2.5);
+      const fillLight = new THREE.DirectionalLight(0xffffff, BASE_FILL);
+      fillLight.position.set(-3.0, 2.0, 2.0);
       scene.add(fillLight);
 
       const rimLight = new THREE.DirectionalLight(0xffffff, BASE_RIM);
-      rimLight.position.set(-1.5, 4.0, -5.0);
+      rimLight.position.set(0, 3.0, -3.5);
       scene.add(rimLight);
 
       const ctrlLight = document.getElementById('ctrl-light');
@@ -1541,7 +1550,6 @@
         keyLight.intensity = BASE_KEY * mult;
         fillLight.intensity = BASE_FILL * mult;
         rimLight.intensity = BASE_RIM * mult;
-        renderer.toneMappingExposure = 0.95 + (mult - 1.0) * 0.4;
         valLight.textContent = `${Math.round(mult * 100)}%`;
       });
 
@@ -1586,17 +1594,20 @@
 
         currentRoot.traverse((obj) => {
           if (!obj.isMesh || !obj.material) return;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
           obj.material = obj.material.clone();
           const name = (obj.name || obj.parent?.name || '').toUpperCase();
           if (name.includes('TELA')) {
             obj.material.map = canvasTexture;
             obj.material.color.set(0xffffff);
-            // Respetar el brillo de licra (0.40) y el normalMap traídos desde Blender
+            obj.material.transparent = false;
+            obj.material.depthWrite = true;
             if (obj.material.roughness === undefined || obj.material.roughness > 0.85) {
-              obj.material.roughness = 0.40;
+              obj.material.roughness = 0.45;
             }
             obj.material.metalness = 0.0;
-            obj.material.envMapIntensity = 1.15;
+            obj.material.envMapIntensity = 0.50;
             if (obj.material.normalMap) {
               obj.material.normalMap.wrapS = THREE.RepeatWrapping;
               obj.material.normalMap.wrapT = THREE.RepeatWrapping;
@@ -1611,8 +1622,8 @@
             obj.material.depthWrite = false;
             obj.material.needsUpdate = true;
           } else {
-            obj.material.roughness = 0.42;
-            obj.material.envMapIntensity = 1.0;
+            obj.material.roughness = 0.45;
+            obj.material.envMapIntensity = 0.55;
           }
         });
         renderUV();
