@@ -1646,13 +1646,20 @@
           if ('sheen' in innerMat) {
             innerMat.sheen = 0.0;
           }
-          innerMat.onBeforeCompile = (shader) => {
+         innerMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uCuelloInt = { value: zoneMasks.cuelloInt ? new THREE.CanvasTexture(zoneMasks.cuelloInt.canvas) : null };
+            if (shader.uniforms.uCuelloInt.value) {
+              shader.uniforms.uCuelloInt.value.flipY = false;
+            }
+            shader.fragmentShader = `uniform sampler2D uCuelloInt;\n` + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <map_fragment>',
               `#ifdef USE_MAP
                 vec4 sampledDiffuseColor = texture2D( map, vMapUv );
                 vec3 bleached = mix( vec3(0.92, 0.92, 0.92), sampledDiffuseColor.rgb, 0.25 );
-                diffuseColor.rgb *= bleached;
+                // Si el píxel cae dentro de la máscara de cuelloInt, lo deja full color
+                float isCuelloInt = texture2D( uCuelloInt, vMapUv ).a;
+                diffuseColor.rgb *= mix( bleached, sampledDiffuseColor.rgb, step(0.5, isCuelloInt) );
               #endif`
             );
           };
