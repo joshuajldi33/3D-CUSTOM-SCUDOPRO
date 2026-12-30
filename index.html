@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-9</title>
+  <title>Scudo Pro Studio 3D — V-10</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -382,7 +382,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-9</span>
+      <span class="version-badge">V-10</span>
     </div>
 
     <div class="menu-bar">
@@ -516,7 +516,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-9)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-10)...</div>
     </div>
 
     <div class="cam-bar">
@@ -534,7 +534,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-9';
+      if (st) st.textContent = 'Error en V-10';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -1508,7 +1508,7 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       threeContainer.appendChild(renderer.domElement);
 
-      // Entorno de estudio 360° controlado (ya no quema los negros)
+      // Entorno de estudio 360° controlado
       const BASE_ENV = 0.25;
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
       const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -1596,6 +1596,7 @@
         modelCenter.set(0, 0, 0);
         fitCamera('front');
 
+        const telaMeshes = [];
         currentRoot.traverse((obj) => {
           if (!obj.isMesh || !obj.material) return;
           obj.castShadow = true;
@@ -1607,6 +1608,7 @@
             obj.material.color.set(0xffffff);
             obj.material.transparent = false;
             obj.material.depthWrite = true;
+            obj.material.side = THREE.FrontSide;
             if (obj.material.roughness === undefined || obj.material.roughness > 0.85) {
               obj.material.roughness = 0.45;
             }
@@ -1618,6 +1620,7 @@
               obj.material.normalScale.set(1.1, 1.1);
             }
             obj.material.needsUpdate = true;
+            telaMeshes.push(obj);
           } else if (name.includes('COSTURA')) {
             obj.material.color.set('#000000');
             obj.material.transparent = true;
@@ -1630,6 +1633,33 @@
             obj.material.envMapIntensity = 0.30;
           }
         });
+
+        // Crear cara interior blanca con leve traspaso de sublimación (25% diseño / 75% blanco)
+        for (const obj of telaMeshes) {
+          const innerMat = obj.material.clone();
+          innerMat.side = THREE.BackSide;
+          innerMat.color.set('#e8e8e8');
+          innerMat.roughness = 0.85;
+          innerMat.envMapIntensity = 0.15;
+          innerMat.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#ifdef USE_MAP
+                vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+                vec3 bleached = mix( vec3(0.92, 0.92, 0.92), sampledDiffuseColor.rgb, 0.25 );
+                diffuseColor.rgb *= bleached;
+              #endif`
+            );
+          };
+          innerMat.needsUpdate = true;
+
+          const innerMesh = obj.clone();
+          innerMesh.material = innerMat;
+          innerMesh.castShadow = false;
+          innerMesh.receiveShadow = true;
+          obj.parent.add(innerMesh);
+        }
+
         renderUV();
         overlay.classList.add('hidden');
       }
@@ -1681,7 +1711,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-9';
+      statusText.textContent = 'Error al iniciar V-10';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
