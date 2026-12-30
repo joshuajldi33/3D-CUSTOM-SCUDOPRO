@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-11</title>
+  <title>Scudo Pro Studio 3D — V-12</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -382,7 +382,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-11</span>
+      <span class="version-badge">V-12</span>
     </div>
 
     <div class="menu-bar">
@@ -516,7 +516,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-11)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-12)...</div>
     </div>
 
     <div class="cam-bar">
@@ -534,7 +534,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-11';
+      if (st) st.textContent = 'Error en V-12';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -553,13 +553,15 @@
     try {
       statusSub.textContent = '1/3 Preparando editor 2D...';
 
-      const PRIMARY_URL = './PRO%20JERSEY.glb?v=11';
-      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=11';
+      const PRIMARY_URL = './PRO%20JERSEY.glb?v=12';
+      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=12';
       const GUIDE_URL = './gu%C3%ADa-moldes.png';
       const MASK_URL = './mascara-zonas.png';
       const LOGO_PECHO_URL = './logo-scudo-pecho.png';
       const LOGO_BOLSILLO_URL = './logo-scudo-bolsillo.png';
       const REFLECTIVOS_URL = './reflectivos-fijos.png';
+      const AO_URL = './ao-jersey.png';
+      const AO_STRENGTH = 0.55; // Intensidad de sombras AO (0.3 suave / 0.7 marcada)
       const OUTSIDE_BG_COLOR = '#cfd4dc';
 
       const uvCanvas = document.getElementById('uv-canvas');
@@ -642,6 +644,7 @@
 
       let guideImage = null;
       let reflectivosImage = null;
+      let aoImage = null;
       const fixedLogos = { pecho: null, bolsillo: null };
 
       let items = [];
@@ -1135,6 +1138,15 @@
         if (fixedLogos.pecho) drawAutoContrastLogo(targetCtx, fixedLogos.pecho);
         if (fixedLogos.bolsillo) drawAutoContrastLogo(targetCtx, fixedLogos.bolsillo);
 
+        // Ambient Occlusion (solo en 3D, sin oscurecer el editor 2D)
+        if (!includeGuide && aoImage) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'multiply';
+          targetCtx.globalAlpha = AO_STRENGTH;
+          targetCtx.drawImage(aoImage, 0, 0, SIZE, SIZE);
+          targetCtx.restore();
+        }
+
         if (includeGuide) {
           if (activeZone !== 'all' && zoneMasks[activeZone]?.highlight) {
             targetCtx.save();
@@ -1235,6 +1247,11 @@
       reflImg.crossOrigin = 'anonymous';
       reflImg.onload = () => { reflectivosImage = reflImg; renderUV(); };
       reflImg.src = REFLECTIVOS_URL;
+
+      const aoImg = new Image();
+      aoImg.crossOrigin = 'anonymous';
+      aoImg.onload = () => { aoImage = aoImg; renderUV(); };
+      aoImg.src = AO_URL;
 
       const autoGuide = new Image();
       autoGuide.crossOrigin = 'anonymous';
@@ -1646,7 +1663,7 @@
           if ('sheen' in innerMat) {
             innerMat.sheen = 0.0;
           }
-         innerMat.onBeforeCompile = (shader) => {
+          innerMat.onBeforeCompile = (shader) => {
             shader.uniforms.uCuelloInt = { value: zoneMasks.cuelloInt ? new THREE.CanvasTexture(zoneMasks.cuelloInt.canvas) : null };
             if (shader.uniforms.uCuelloInt.value) {
               shader.uniforms.uCuelloInt.value.flipY = false;
@@ -1723,7 +1740,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-11';
+      statusText.textContent = 'Error al iniciar V-12';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
