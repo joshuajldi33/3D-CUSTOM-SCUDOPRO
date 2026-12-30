@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-10</title>
+  <title>Scudo Pro Studio 3D — V-11</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -382,7 +382,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-10</span>
+      <span class="version-badge">V-11</span>
     </div>
 
     <div class="menu-bar">
@@ -516,7 +516,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-10)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-11)...</div>
     </div>
 
     <div class="cam-bar">
@@ -534,7 +534,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-10';
+      if (st) st.textContent = 'Error en V-11';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -553,8 +553,8 @@
     try {
       statusSub.textContent = '1/3 Preparando editor 2D...';
 
-      const PRIMARY_URL = './PRO%20JERSEY.glb';
-      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb';
+      const PRIMARY_URL = './PRO%20JERSEY.glb?v=11';
+      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=11';
       const GUIDE_URL = './gu%C3%ADa-moldes.png';
       const MASK_URL = './mascara-zonas.png';
       const LOGO_PECHO_URL = './logo-scudo-pecho.png';
@@ -1609,15 +1609,17 @@
             obj.material.transparent = false;
             obj.material.depthWrite = true;
             obj.material.side = THREE.FrontSide;
-            if (obj.material.roughness === undefined || obj.material.roughness > 0.85) {
-              obj.material.roughness = 0.45;
-            }
+            // Poliéster deportivo mate: elimina efecto terciopelo blanco
+            obj.material.roughness = 0.85;
             obj.material.metalness = 0.0;
-            obj.material.envMapIntensity = 0.25;
+            obj.material.envMapIntensity = 0.08;
+            if ('sheen' in obj.material) {
+              obj.material.sheen = 0.0;
+            }
             if (obj.material.normalMap) {
               obj.material.normalMap.wrapS = THREE.RepeatWrapping;
               obj.material.normalMap.wrapT = THREE.RepeatWrapping;
-              obj.material.normalScale.set(1.1, 1.1);
+              obj.material.normalScale.set(0.30, 0.30);
             }
             obj.material.needsUpdate = true;
             telaMeshes.push(obj);
@@ -1641,6 +1643,9 @@
           innerMat.color.set('#e8e8e8');
           innerMat.roughness = 0.85;
           innerMat.envMapIntensity = 0.15;
+          if ('sheen' in innerMat) {
+            innerMat.sheen = 0.0;
+          }
           innerMat.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader.replace(
               '#include <map_fragment>',
@@ -1711,7 +1716,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-10';
+      statusText.textContent = 'Error al iniciar V-11';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
