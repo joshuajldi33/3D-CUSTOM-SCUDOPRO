@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-16</title>
+  <title>Scudo Pro Studio 3D — V-17</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -65,7 +65,7 @@
       border-radius: 6px;
     }
 
-    /* Barra de herramientas minimalista centrada (V-16) */
+    /* Barra de herramientas minimalista centrada (V-17) */
     .menu-bar {
       position: relative;
       display: flex;
@@ -426,12 +426,12 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-16</span>
+      <span class="version-badge">V-17</span>
     </div>
 
     <div class="menu-bar">
       <!-- Grupo 1: Deshacer / Rehacer -->
-      <button class="tool-btn" id="btn-undo" title="Deshacer" disabled>
+      <button class="tool-btn" id="btn-undo" title="Deshacer (Ctrl+Z)" disabled>
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 14L4 9l5-5" />
           <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
@@ -446,7 +446,25 @@
 
       <div class="menu-sep"></div>
 
-      <!-- Grupo 2: Subir imagen -->
+      <!-- Grupo 2: Copiar / Pegar -->
+      <button class="tool-btn" id="btn-copy" title="Copiar elemento (Ctrl+C)" disabled>
+        <svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
+      <button class="tool-btn" id="btn-paste" title="Pegar en zona activa (Ctrl+V)" disabled>
+        <svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="5" width="14" height="16" rx="2" />
+          <path d="M9 5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          <line x1="9" y1="11" x2="15" y2="11" />
+          <line x1="9" y1="15" x2="13" y2="15" />
+        </svg>
+      </button>
+
+      <div class="menu-sep"></div>
+
+      <!-- Grupo 3: Subir imagen y Color -->
       <label class="tool-btn" title="Subir imagen" style="cursor:pointer;">
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="5" width="15" height="14" rx="2" />
@@ -457,7 +475,6 @@
         <input id="img-layer-input" type="file" accept="image/*" class="hidden-input" />
       </label>
 
-      <!-- Grupo 3: Color de relleno / Gotero -->
       <label class="color-tool" id="color-tool-wrap" title="Pintar color: Todo">
         <span class="color-swatch-inner" id="color-swatch-preview"></span>
         <span class="color-pipette-badge">
@@ -489,7 +506,7 @@
 
       <div class="menu-sep"></div>
 
-      <!-- Grupo 5: Centrar vertical (eje X), Rotar ±45°, Espejo H/V, Opacidad -->
+      <!-- Grupo 5: Centrar vertical, Rotar ±45°, Espejo H/V, Opacidad -->
       <button class="tool-btn" id="btn-layer-center" title="Centrar al eje vertical del molde" disabled>
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="3" x2="12" y2="21" />
@@ -620,7 +637,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-16)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-17)...</div>
     </div>
 
     <div class="cam-bar">
@@ -638,7 +655,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-16';
+      if (st) st.textContent = 'Error en V-17';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -658,8 +675,8 @@
     try {
       statusSub.textContent = '1/3 Preparando editor 2D...';
 
-      const PRIMARY_URL = './PRO%20JERSEY.glb?v=16';
-      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=16';
+      const PRIMARY_URL = './PRO%20JERSEY.glb?v=17';
+      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=17';
       const GUIDE_URL = './gu%C3%ADa-moldes.png';
       const MASK_URL = './mascara-zonas.png';
       const LOGO_PECHO_URL = './logo-scudo-pecho.png';
@@ -751,6 +768,7 @@
 
       let items = [];
       let selectedId = null;
+      let clipboardItem = null;
 
       let interactionMode = null;
       let interactionMoved = false;
@@ -766,6 +784,8 @@
 
       const btnUndo = document.getElementById('btn-undo');
       const btnRedo = document.getElementById('btn-redo');
+      const btnCopy = document.getElementById('btn-copy');
+      const btnPaste = document.getElementById('btn-paste');
       const colorInput = document.getElementById('base-color');
       const colorToolWrap = document.getElementById('color-tool-wrap');
       const colorSwatchPreview = document.getElementById('color-swatch-preview');
@@ -820,6 +840,59 @@
 
       btnUndo.addEventListener('click', () => { if (historyIndex > 0) restoreHistory(historyIndex - 1); });
       btnRedo.addEventListener('click', () => { if (historyIndex < history.length - 1) restoreHistory(historyIndex + 1); });
+
+      function copySelectedItem() {
+        const item = items.find((x) => x.id === selectedId);
+        if (!item) return;
+        clipboardItem = { ...item };
+        btnPaste.disabled = false;
+      }
+
+      function pasteClipboardItem() {
+        if (!clipboardItem) return;
+        const targetZone = activeZone;
+        const sp = getSpawnCenter(targetZone);
+        const sameZone = clipboardItem.zone === targetZone;
+        const pasted = {
+          ...clipboardItem,
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          zone: targetZone,
+          x: sameZone ? clipboardItem.x + 40 : sp.x,
+          y: sameZone ? clipboardItem.y + 40 : sp.y
+        };
+        items.push(pasted);
+        selectedId = pasted.id;
+        syncTransformPanel();
+        renderUV();
+        pushHistory();
+      }
+
+      btnCopy.addEventListener('click', copySelectedItem);
+      btnPaste.addEventListener('click', pasteClipboardItem);
+
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) return;
+        const key = e.key.toLowerCase();
+        if (key === 'c') {
+          if (selectedId !== null) {
+            e.preventDefault();
+            copySelectedItem();
+          }
+        } else if (key === 'v') {
+          if (clipboardItem) {
+            e.preventDefault();
+            pasteClipboardItem();
+          }
+        } else if (key === 'z' && !e.shiftKey) {
+          if (historyIndex > 0) {
+            e.preventDefault();
+            restoreHistory(historyIndex - 1);
+          }
+        }
+      });
 
       function syncColorPickerUI() {
         const label = ZONE_LABELS[activeZone] || activeZone;
@@ -1158,6 +1231,8 @@
         const item = idx >= 0 ? items[idx] : null;
 
         const hasSel = Boolean(item);
+        btnCopy.disabled = !hasSel;
+        btnPaste.disabled = !clipboardItem;
         btnLayerUp.disabled = !hasSel || idx === items.length - 1;
         btnLayerDown.disabled = !hasSel || idx === 0;
         btnLayerCenter.disabled = !hasSel;
@@ -1843,7 +1918,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-16';
+      statusText.textContent = 'Error al iniciar V-17';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
