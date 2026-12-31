@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scudo Pro Studio 3D — V-15</title>
+  <title>Scudo Pro Studio 3D — V-16</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Black+Ops+One&family=Exo+2:wght@700;800&family=Inter:wght@700;800&family=Kanit:wght@700;800&family=Montserrat:wght@700;800&family=Orbitron:wght@700;800&family=Oswald:wght@600;700&family=Playfair+Display:wght@700;800&family=Racing+Sans+One&family=Rajdhani:wght@700&family=Roboto+Condensed:wght@700&family=Ruslan+Display&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -65,11 +65,12 @@
       border-radius: 6px;
     }
 
-    /* Barra de herramientas minimalista (V-15) */
+    /* Barra de herramientas minimalista centrada (V-16) */
     .menu-bar {
       position: relative;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       padding: 8px 14px;
       background: #14171c;
@@ -100,7 +101,8 @@
       stroke: currentColor;
       fill: none;
     }
-    .tool-btn:hover:not(:disabled) {
+    .tool-btn:hover:not(:disabled),
+    .tool-btn.active:not(:disabled) {
       background: var(--accent);
       color: #ffffff;
       border-color: var(--accent);
@@ -108,6 +110,39 @@
     .tool-btn:disabled {
       opacity: 0.32;
       cursor: not-allowed;
+    }
+
+    /* Popover compacto para Opacidad */
+    .opacity-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+    .opacity-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 176px;
+      background: #181b21;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      z-index: 60;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .opacity-popover.open { display: flex; }
+    .opacity-popover-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .opacity-popover-top span:last-child {
+      color: #ff9c54;
+      font-weight: 700;
     }
 
     /* Selector de color compacto estilo ícono */
@@ -391,7 +426,7 @@
              onerror="this.style.display='none'; document.getElementById('brand-fallback').style.display='inline';" />
         <span id="brand-fallback" class="fallback-text" style="display:none;">SCUDO <span>PRO</span></span>
       </div>
-      <span class="version-badge">V-15</span>
+      <span class="version-badge">V-16</span>
     </div>
 
     <div class="menu-bar">
@@ -454,12 +489,11 @@
 
       <div class="menu-sep"></div>
 
-      <!-- Grupo 5: Centrar, Rotar ±45°, Espejo H/V -->
-      <button class="tool-btn" id="btn-layer-center" title="Centrar en el molde" disabled>
+      <!-- Grupo 5: Centrar vertical (eje X), Rotar ±45°, Espejo H/V, Opacidad -->
+      <button class="tool-btn" id="btn-layer-center" title="Centrar al eje vertical del molde" disabled>
         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="6" y="6" width="12" height="12" rx="1.5" />
-          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
-          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          <line x1="12" y1="3" x2="12" y2="21" />
+          <rect x="6" y="7" width="12" height="10" rx="1.5" fill="currentColor" fill-opacity="0.22" />
         </svg>
       </button>
       <button class="tool-btn" id="btn-rot-ccw" title="Rotar -45°" disabled>
@@ -490,6 +524,26 @@
           <polygon points="7 20 12 14.5 17 20 7 20" fill="currentColor" stroke="none" />
         </svg>
       </button>
+
+      <div class="opacity-wrap">
+        <button class="tool-btn" id="btn-opacity-toggle" title="Opacidad" disabled>
+          <svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="4" y="4" width="5.3" height="5.3" fill="currentColor" stroke="none" />
+            <rect x="14.6" y="4" width="5.4" height="5.3" fill="currentColor" stroke="none" fill-opacity="0.35" />
+            <rect x="9.3" y="9.3" width="5.3" height="5.3" fill="currentColor" stroke="none" fill-opacity="0.65" />
+            <rect x="4" y="14.6" width="5.3" height="5.4" fill="currentColor" stroke="none" fill-opacity="0.25" />
+            <rect x="14.6" y="14.6" width="5.4" height="5.4" fill="currentColor" stroke="none" fill-opacity="0.85" />
+          </svg>
+        </button>
+        <div class="opacity-popover" id="opacity-popover">
+          <div class="opacity-popover-top">
+            <span>Opacidad</span>
+            <span id="val-opacity">100%</span>
+          </div>
+          <input type="range" id="layer-opacity" min="0.1" max="1" step="0.05" value="1" />
+        </div>
+      </div>
 
       <div class="menu-sep"></div>
 
@@ -566,7 +620,7 @@
     <div id="overlay">
       <div class="spinner" id="spinner"></div>
       <div id="status-text">Cargando <strong>PRO JERSEY.glb</strong>...</div>
-      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-15)...</div>
+      <div class="muted" id="status-sub" style="color:#4b5563;">Iniciando motor 3D (V-16)...</div>
     </div>
 
     <div class="cam-bar">
@@ -584,7 +638,7 @@
       var sub = document.getElementById('status-sub');
       var sp = document.getElementById('spinner');
       if (sp) sp.style.display = 'none';
-      if (st) st.textContent = 'Error en V-15';
+      if (st) st.textContent = 'Error en V-16';
       if (sub) sub.textContent = (e.message || 'Error') + ' (línea ' + (e.lineno || '?') + ')';
     });
   </script>
@@ -604,8 +658,8 @@
     try {
       statusSub.textContent = '1/3 Preparando editor 2D...';
 
-      const PRIMARY_URL = './PRO%20JERSEY.glb?v=15';
-      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=15';
+      const PRIMARY_URL = './PRO%20JERSEY.glb?v=16';
+      const FALLBACK_URL = 'https://joshuajldi33.github.io/3D-CUSTOM-SCUDOPRO/PRO%20JERSEY.glb?v=16';
       const GUIDE_URL = './gu%C3%ADa-moldes.png';
       const MASK_URL = './mascara-zonas.png';
       const LOGO_PECHO_URL = './logo-scudo-pecho.png';
@@ -723,6 +777,10 @@
       const btnRotCW = document.getElementById('btn-rot-cw');
       const btnFlipH = document.getElementById('btn-flip-h');
       const btnFlipV = document.getElementById('btn-flip-v');
+      const btnOpacityToggle = document.getElementById('btn-opacity-toggle');
+      const opacityPopover = document.getElementById('opacity-popover');
+      const layerOpacityInput = document.getElementById('layer-opacity');
+      const valOpacity = document.getElementById('val-opacity');
       const btnClearZone = document.getElementById('btn-clear-zone');
 
       function cloneItems(arr) { return arr.map((it) => ({ ...it })); }
@@ -781,6 +839,19 @@
         syncColorPickerUI();
         renderUV();
       }
+
+      btnOpacityToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btnOpacityToggle.disabled) return;
+        const open = opacityPopover.classList.toggle('open');
+        btnOpacityToggle.classList.toggle('active', open);
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.opacity-wrap')) {
+          opacityPopover.classList.remove('open');
+          btnOpacityToggle.classList.remove('active');
+        }
+      });
 
       function findNearestZone(r, g, b) {
         let bestKey = null;
@@ -963,6 +1034,7 @@
 
       function drawSingleItem(targetCtx, item) {
         targetCtx.save();
+        targetCtx.globalAlpha = item.opacity !== undefined ? item.opacity : 1;
         targetCtx.translate(item.x, item.y);
         targetCtx.rotate((item.rot * Math.PI) / 180);
         targetCtx.scale(item.flipX ? -1 : 1, item.flipY ? -1 : 1);
@@ -1093,16 +1165,23 @@
         btnRotCW.disabled = !hasSel;
         btnFlipH.disabled = !hasSel;
         btnFlipV.disabled = !hasSel;
+        btnOpacityToggle.disabled = !hasSel;
 
-        if (!item) {
+        if (!hasSel) {
+          opacityPopover.classList.remove('open');
+          btnOpacityToggle.classList.remove('active');
           empty.style.display = 'block';
           box.style.display = 'none';
           return;
         }
+        const op = item.opacity !== undefined ? item.opacity : 1;
+        layerOpacityInput.value = op;
+        valOpacity.textContent = `${Math.round(op * 100)}%`;
+
         empty.style.display = 'none';
         box.style.display = 'block';
         const zName = ZONE_LABELS[item.zone] || 'Todo';
-        info.textContent = `Capa ${idx + 1}/${items.length} · ${zName} · ${item.rot}°`;
+        info.textContent = `Capa ${idx + 1}/${items.length} · ${zName} · ${item.rot}° · ${Math.round(op * 100)}%`;
       }
 
       function loadFixedLogo(url, key) {
@@ -1396,6 +1475,7 @@
             y: sp.y,
             scale: fitScale,
             rot: 0,
+            opacity: 1,
             flipX: false,
             flipY: false
           };
@@ -1440,13 +1520,12 @@
         pushHistory();
       });
 
-      // Centrar en el molde elegido
+      // Centrar únicamente al eje vertical (conservando su línea horizontal / Y)
       btnLayerCenter.addEventListener('click', () => {
         const l = items.find((x) => x.id === selectedId);
         if (!l) return;
         const sp = getSpawnCenter(l.zone || activeZone);
         l.x = sp.x;
-        l.y = sp.y;
         renderUV();
         pushHistory();
       });
@@ -1486,6 +1565,16 @@
         renderUV();
         pushHistory();
       });
+
+      // Opacidad del elemento seleccionado
+      layerOpacityInput.addEventListener('input', (e) => {
+        const l = items.find((x) => x.id === selectedId);
+        if (!l) return;
+        l.opacity = parseFloat(e.target.value);
+        syncTransformPanel();
+        renderUV();
+      });
+      layerOpacityInput.addEventListener('change', () => pushHistory());
 
       // Limpiar zona seleccionada (o todo si está en "all")
       btnClearZone.addEventListener('click', () => {
@@ -1754,7 +1843,7 @@
       loadFromUrl(PRIMARY_URL);
     } catch (err) {
       spinner.style.display = 'none';
-      statusText.textContent = 'Error al iniciar V-15';
+      statusText.textContent = 'Error al iniciar V-16';
       statusSub.textContent = err?.message || String(err);
     }
   </script>
